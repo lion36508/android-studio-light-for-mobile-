@@ -290,7 +290,7 @@ public final class ProjectScaffold {
             "    }\n}\n";
 
         String python =
-            "\"\\\"\\" Python module embedded in this Android app with Chaquopy.\n" +
+            "# Python module embedded in this Android app with Chaquopy.\n" +
             "def get_message():\n" +
             "    return \"Python 3.13 is running inside this Android application.\"\n\n" +
             "def add_numbers(left, right):\n" +
@@ -316,7 +316,7 @@ public final class ProjectScaffold {
                 "        versionCode 1\n        versionName '1.0'\n" +
                 "        ndk { abiFilters 'arm64-v8a', 'x86_64' }\n" +
                 "    }\n}\n\n" +
-                "chaquopy { defaultConfig { version = '3.13' } }\n"},
+                "chaquopy { defaultConfig { version = '3.13'; pip { install '-r', 'requirements.txt' } } }\n"},
             {root + "app/src/main/AndroidManifest.xml",
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
                 "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
@@ -334,7 +334,7 @@ public final class ProjectScaffold {
                 "# Python Android project\n\n" +
                 "This starter embeds Python 3.13 in the Android application using Chaquopy 17.2.0.\n" +
                 "Python source belongs in app/src/main/python. Java/Kotlin UI code calls Python modules through Chaquopy's Java API.\n\n" +
-                "Build with the generated Gradle Wrapper on a compatible build host. For package installation, install Python 3.13 on the build host and add pinned package names to app/requirements.txt and the Chaquopy pip block.\n" +
+                "Build with the generated Gradle Wrapper on a compatible build host. Install Python 3.13 on the build host when Chaquopy needs build-time Python. Add pinned packages to app/requirements.txt; the generated Gradle script installs this file.\n" +
                 "The selected ABIs are arm64-v8a and x86_64. Some Python packages or operating-system modules are not available on Android.\n" +
                 "This template does not enable arbitrary source execution inside OxDroid's own process.\n"}
         };
