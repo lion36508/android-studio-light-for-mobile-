@@ -1,5 +1,7 @@
 # [P1] Make OxLinux root filesystem extraction fail visibly and recover safely
 
+> **Status:** Resolved in this change: rootfs extraction now uses bounded staging, traversal checks, validation, recovery promotion, a versioned ready marker and visible initialization diagnostics. This document is retained as a historical defect report.
+
 ## Summary
 
 `OxLinuxEngine.extractIfNeeded()` suppresses every extraction exception and can leave a partially extracted root filesystem. It also writes the `.ready` marker without validating that required files were extracted successfully.
