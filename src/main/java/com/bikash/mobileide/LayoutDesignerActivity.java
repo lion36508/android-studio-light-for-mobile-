@@ -33,6 +33,7 @@ public class LayoutDesignerActivity extends Activity {
     private static final String ANDROID_NS = "http://schemas.android.com/apk/res/android";
     private String fileName;
     private LinearLayout previewColumn;
+    private boolean canSaveLayout = true;
     private final List<View> components = new ArrayList<View>();
 
     @Override
@@ -222,7 +223,12 @@ public class LayoutDesignerActivity extends Activity {
 
     private void loadExistingLayout() {
         EngineCore.WorkspaceReadResult result = EngineCore.loadWorkspaceFile(this, fileName, "");
-        if (!result.success || result.content.trim().isEmpty()) {
+        if (!result.success) {
+            canSaveLayout = false;
+            addComponent("TextView", "Unable to read source XML. No changes can be saved.");
+            return;
+        }
+        if (result.content.trim().isEmpty()) {
             addComponent("TextView", "Your Android layout");
             return;
         }
@@ -230,24 +236,73 @@ public class LayoutDesignerActivity extends Activity {
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(new StringReader(result.content));
             int event;
+            boolean foundRoot = false;
             while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
                 if (event != XmlPullParser.START_TAG) continue;
                 String tag = parser.getName();
+                int depth = parser.getDepth();
+                if (depth == 1) {
+                    foundRoot = true;
+                    if (!"LinearLayout".equals(tag) || !hasOnlyAllowedAttributes(
+                            parser, "orientation", "padding", "layout_width", "layout_height")) {
+                        canSaveLayout = false;
+                    }
+                    continue;
+                }
+                if (depth != 2) {
+                    canSaveLayout = false;
+                    continue;
+                }
                 if (!("TextView".equals(tag) || "Button".equals(tag)
                         || "EditText".equals(tag) || "CheckBox".equals(tag)
-                        || "ImageView".equals(tag))) continue;
+                        || "ImageView".equals(tag))) {
+                    canSaveLayout = false;
+                    continue;
+                }
+                if (!hasOnlyAllowedAttributes(parser, "text", "hint",
+                        "layout_width", "layout_height", "layout_marginBottom",
+                        "textSize", "gravity")) {
+                    canSaveLayout = false;
+                }
                 String text = parser.getAttributeValue(ANDROID_NS, "text");
                 String hint = parser.getAttributeValue(ANDROID_NS, "hint");
                 addComponent(tag, text == null ? hint : text);
             }
+            if (!foundRoot) canSaveLayout = false;
             if (components.isEmpty()) addComponent("TextView", "Layout preview");
+            if (!canSaveLayout) {
+                Toast.makeText(this,
+                    "This preview is read-only because the XML contains unsupported layout structure or attributes.",
+                    Toast.LENGTH_LONG).show();
+            }
         } catch (Exception error) {
-            addComponent("TextView", "Preview is limited for this XML. Add components from the palette.");
-            Toast.makeText(this, "XML preview used a safe component subset.", Toast.LENGTH_LONG).show();
+            canSaveLayout = false;
+            addComponent("TextView", "Preview is limited for this XML. Use Code View for this layout.");
+            Toast.makeText(this, "XML parse failed. Source will be preserved unchanged.", Toast.LENGTH_LONG).show();
         }
     }
 
+    private boolean hasOnlyAllowedAttributes(XmlPullParser parser, String... allowedNames) {
+        for (int i = 0; i < parser.getAttributeCount(); i++) {
+            if (!ANDROID_NS.equals(parser.getAttributeNamespace(i))) return false;
+            String name = parser.getAttributeName(i);
+            boolean allowed = false;
+            for (String candidate : allowedNames) {
+                if (candidate.equals(name)) { allowed = true; break; }
+            }
+            if (!allowed) return false;
+        }
+        return true;
+    }
+
     private void saveLayout() {
+        if (!canSaveLayout) {
+            Toast.makeText(this,
+                "Save blocked to protect unsupported XML. This designer only writes simple vertical LinearLayouts.",
+                Toast.LENGTH_LONG).show();
+            setResult(RESULT_CANCELED);
+            return;
+        }
         StringBuilder xml = new StringBuilder();
         xml.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
         xml.append("<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\" ");
