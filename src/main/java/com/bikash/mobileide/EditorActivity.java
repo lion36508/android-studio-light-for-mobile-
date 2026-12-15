@@ -254,20 +254,6 @@ public class EditorActivity extends Activity {
         });
         topBar.addView(runButton);
 
-        cancelRunButton = new TextView(this);
-        cancelRunButton.setText("■");
-        cancelRunButton.setTextColor(Color.parseColor("#FF7B72"));
-        cancelRunButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        cancelRunButton.setGravity(Gravity.CENTER);
-        cancelRunButton.setMinimumWidth(dp(44));
-        cancelRunButton.setMinimumHeight(dp(48));
-        cancelRunButton.setContentDescription("Cancel current run request");
-        cancelRunButton.setVisibility(View.GONE);
-        cancelRunButton.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { cancelCurrentRun(); }
-        });
-        topBar.addView(cancelRunButton);
-
         // 🛠️ BUILD BUTTON
         TextView buildBtn = new TextView(this);
         buildBtn.setText("🛠️ BUILD");
@@ -304,19 +290,6 @@ public class EditorActivity extends Activity {
             }
         });
         topBar.addView(saveBtn);
-
-        TextView findBtn = new TextView(this);
-        findBtn.setText("⌕");
-        findBtn.setTextColor(Color.parseColor("#9CCBFF"));
-        findBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        findBtn.setGravity(Gravity.CENTER);
-        findBtn.setMinimumWidth(dp(44));
-        findBtn.setMinimumHeight(dp(48));
-        findBtn.setContentDescription("Find and replace in current file");
-        findBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showFindReplaceDialog(); }
-        });
-        topBar.addView(findBtn);
 
         root.addView(topBar);
 
@@ -441,6 +414,21 @@ public class EditorActivity extends Activity {
             }
         });
         consoleHeader.addView(closeConsoleBtn);
+
+        cancelRunButton = new TextView(this);
+        cancelRunButton.setText("■ Stop");
+        cancelRunButton.setTextColor(Color.parseColor("#FF7B72"));
+        cancelRunButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        cancelRunButton.setGravity(Gravity.CENTER);
+        cancelRunButton.setPadding(dp(10), 0, dp(10), 0);
+        cancelRunButton.setMinimumWidth(dp(64));
+        cancelRunButton.setMinimumHeight(dp(48));
+        cancelRunButton.setContentDescription("Cancel current run request");
+        cancelRunButton.setVisibility(View.GONE);
+        cancelRunButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { cancelCurrentRun(); }
+        });
+        consoleHeader.addView(cancelRunButton);
         consoleContainer.addView(consoleHeader);
 
         ScrollView consoleScroll = new ScrollView(this);
@@ -587,6 +575,19 @@ public class EditorActivity extends Activity {
             }
         });
         tabRow.addView(open);
+
+        TextView findBtn = new TextView(this);
+        findBtn.setText("⌕ Find");
+        findBtn.setTextColor(Color.parseColor("#9CCBFF"));
+        findBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        findBtn.setGravity(Gravity.CENTER);
+        findBtn.setPadding(dp(12), 0, dp(12), 0);
+        findBtn.setMinimumHeight(dp(44));
+        findBtn.setContentDescription("Find and replace in current file");
+        findBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showFindReplaceDialog(); }
+        });
+        tabRow.addView(findBtn);
     }
 
     private void switchToWorkspaceFile(String fileName, String language) {
