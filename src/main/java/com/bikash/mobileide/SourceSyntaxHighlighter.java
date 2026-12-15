@@ -120,7 +120,7 @@ public final class SourceSyntaxHighlighter {
                 continue;
             }
 
-            if ("python".equals(lang) && (startsWith(source, i, "\"\"\"") || startsWith(source, i, "'''"))) {
+            if (isOneOf(lang, "python", "kotlin", "java") && (startsWith(source, i, "\"\"\"") || startsWith(source, i, "'''"))) {
                 int end = scanTripleQuoted(source, i, c);
                 tokens.add(new Token(i, end, Kind.STRING));
                 i = end;
@@ -166,7 +166,8 @@ public final class SourceSyntaxHighlighter {
                 int end = i + 1;
                 while (end < length && isIdentifierPart(source.charAt(end))) end++;
                 String word = source.subSequence(i, end).toString();
-                if (keywords.contains(word)) tokens.add(new Token(i, end, Kind.KEYWORD));
+                String keyword = "sql".equals(lang) ? word.toLowerCase(Locale.ROOT) : word;
+                if (keywords.contains(keyword)) tokens.add(new Token(i, end, Kind.KEYWORD));
                 i = end;
                 continue;
             }
