@@ -78,48 +78,13 @@ public class MainActivity extends Activity {
         setContentView(buildOriginalUI());
     }
 
+    /**
+     * Older builds seeded demo cards that looked like real projects even though
+     * their source files were not generated. New installs start with a truthful,
+     * empty catalog; users create or import actual workspace projects.
+     */
     private void initDefaultProjects() {
         projectList.clear();
-        projectList.add(new ProjectItem(
-            "Androidify",
-            "Kotlin • Jetpack Compose",
-            "Today",
-            "🤖",
-            Color.parseColor("#2EA043"),
-            "kotlin",
-            "Androidify.kt",
-            "// Androidify - Kotlin Jetpack Compose\npackage com.bikash.androidify\n\nfun main() {\n    val appName = \"Androidify Compose\"\n    val version = 2\n    println(\"🚀 Launching \" + appName)\n    println(\"✨ Compose UI Engine v\" + version + \" Ready!\")\n}"
-        ));
-        projectList.add(new ProjectItem(
-            "ZenBuild",
-            "C++ • Native Project",
-            "Yesterday",
-            "⚙️",
-            Color.parseColor("#8957E5"),
-            "cpp",
-            "ZenBuild.cpp",
-            "// ZenBuild - Native C++ ARM64 Engine\n#include <iostream>\nusing namespace std;\n\nint main() {\n    int threads = 8;\n    int speed = threads * 125;\n    cout << \"⚡ ZenBuild C++ Native Engine\" << endl;\n    cout << \"🔥 Compiling Speed: \" << speed << \" MB/s\" << endl;\n    return 0;\n}"
-        ));
-        projectList.add(new ProjectItem(
-            "MyApp",
-            "Java • Android SDK",
-            "2 days ago",
-            "📱",
-            Color.parseColor("#00ACC1"),
-            "java",
-            "MainActivity.java",
-            "// MyApp - Native Android SDK Project\npackage com.bikash.myapp;\n\npublic class MainActivity {\n    public static void main(String[] args) {\n        String status = \"OxDroid Java SDK Active!\";\n        int apiLevel = 34;\n        System.out.println(\"📱 \" + status);\n        System.out.println(\"🛠️ Target Android API: \" + apiLevel);\n    }\n}"
-        ));
-        projectList.add(new ProjectItem(
-            "PyCore AI",
-            "Python 3 • Offline Script",
-            "Today",
-            "🐍",
-            Color.parseColor("#D29922"),
-            "python",
-            "pycore_ai.py",
-            "# PyCore AI - Native Python 3 Engine\nmodel = 'OxDroid-Mini-v1'\nprint('🐍 Python 3 Offline Engine Connected!')\nprint('🤖 Running AI Model:', model)\nfor step in range(3):\n    print('⚡ Training Epoch:', step)\nprint('✅ Model Ready on Android!')"
-        ));
         saveProjectCatalog();
     }
 
@@ -817,24 +782,11 @@ public class MainActivity extends Activity {
     }
 
     private boolean isWorkspaceSourceFile(String name) {
-        String lower = name.toLowerCase();
-        return lower.endsWith(".java") || lower.endsWith(".kt") ||
-            lower.endsWith(".py") || lower.endsWith(".cpp") ||
-            lower.endsWith(".c") || lower.endsWith(".h") ||
-            lower.endsWith(".xml") || lower.endsWith(".json") ||
-            lower.endsWith(".sh") || lower.endsWith(".gradle") ||
-            lower.endsWith(".txt") || lower.endsWith(".md");
+        return LanguageSupportRegistry.isEditableSource(name);
     }
 
     private String languageForWorkspaceFile(String fileName) {
-        String lower = fileName.toLowerCase();
-        if (lower.endsWith(".kt")) return "kotlin";
-        if (lower.endsWith(".py")) return "python";
-        if (lower.endsWith(".cpp") || lower.endsWith(".c") || lower.endsWith(".h")) return "cpp";
-        if (lower.endsWith(".sh")) return "shell";
-        if (lower.endsWith(".xml")) return "xml";
-        if (lower.endsWith(".json")) return "json";
-        return "java";
+        return LanguageSupportRegistry.languageIdForFile(fileName);
     }
 
     private View buildNavTab(String icon, String label, boolean active, View.OnClickListener listener) {
