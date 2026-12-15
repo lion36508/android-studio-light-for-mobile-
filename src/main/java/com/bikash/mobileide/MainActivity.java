@@ -1002,70 +1002,28 @@ public class MainActivity extends Activity {
     }
 
     /** Folder-first workspace browser with canonical-path and depth checks. */
+    /** Folder-first browser backed by the shared, bounded workspace tree model. */
     private void showWorkspaceBrowser(final String relativeDirectory) {
-        final File root;
-        final File directory;
+        final List<WorkspaceTree.Node> nodes;
         try {
-            root = EngineCore.getWorkspaceDir(this).getCanonicalFile();
-            directory = relativeDirectory == null || relativeDirectory.isEmpty()
-                ? root
-                : new File(root, relativeDirectory).getCanonicalFile();
-            if (!directory.isDirectory()
-                    || (!directory.equals(root)
-                        && !directory.getPath().startsWith(root.getPath() + File.separator))) {
-                Toast.makeText(this, "Workspace folder is unavailable.", Toast.LENGTH_LONG).show();
-                return;
-            }
+            nodes = WorkspaceTree.listChildren(this, relativeDirectory);
         } catch (Exception error) {
             Toast.makeText(this, "Unable to browse workspace: " + error.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
 
-        int depth = relativeDirectory == null || relativeDirectory.isEmpty()
-            ? 0 : relativeDirectory.split("/").length;
-        if (depth > 24) {
-            Toast.makeText(this, "Workspace nesting limit reached.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        File[] children = directory.listFiles();
-        if (children == null) {
-            Toast.makeText(this, "This folder cannot be read.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        final List<String> labels = new ArrayList<String>();
         final List<String> paths = new ArrayList<String>();
-        final List<Boolean> isDirectory = new ArrayList<Boolean>();
-        if (!directory.equals(root)) {
+        final List<Boolean> directories = new ArrayList<Boolean>();
+        List<String> labels = new ArrayList<String>();
+        if (relativeDirectory != null && !relativeDirectory.isEmpty()) {
             labels.add("←  ..");
             paths.add("..");
-            isDirectory.add(true);
+            directories.add(true);
         }
-
-        String rootPath = root.getPath();
-        for (File child : children) {
-            String name = child.getName();
-            if (name.startsWith(".") || "build".equals(name)
-                    || ".gradle".equals(name) || "out".equals(name)) continue;
-            try {
-                File canonical = child.getCanonicalFile();
-                if (!canonical.getPath().startsWith(rootPath + File.separator)
-                        || !canonical.equals(child.getAbsoluteFile())) continue;
-                String relative = canonical.getPath().substring(rootPath.length() + 1)
-                    .replace(File.separatorChar, '/');
-                if (canonical.isDirectory()) {
-                    labels.add("📁  " + name + "/");
-                    paths.add(relative);
-                    isDirectory.add(true);
-                } else if (canonical.isFile() && isWorkspaceSourceFile(name)) {
-                    labels.add("📄  " + name);
-                    paths.add(relative);
-                    isDirectory.add(false);
-                }
-            } catch (Exception ignored) {
-                // Never expose unreadable or redirected paths in the picker.
-            }
-            if (labels.size() >= 200) break;
+        for (WorkspaceTree.Node node : nodes) {
+            labels.add(node.isDirectory() ? "📁  " + node.name + "/" : "📄  " + node.name);
+            paths.add(node.relativePath);
+            directories.add(node.isDirectory());
         }
 
         if (labels.isEmpty()) {
@@ -1079,11 +1037,10 @@ public class MainActivity extends Activity {
                 ? "Workspace"
                 : new File(relativeDirectory).getName())
             .setItems(rows, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
+                @Override public void onClick(DialogInterface dialog, int which) {
                     if (which < 0 || which >= paths.size()) return;
                     String selected = paths.get(which);
-                    if (isDirectory.get(which)) {
+                    if (directories.get(which)) {
                         if ("..".equals(selected)) {
                             int slash = relativeDirectory.lastIndexOf('/');
                             showWorkspaceBrowser(slash < 0 ? "" : relativeDirectory.substring(0, slash));
@@ -1094,12 +1051,8 @@ public class MainActivity extends Activity {
                         openEditorWithProject(new ProjectItem(
                             new File(selected).getName(),
                             "Workspace file • " + selected,
-                            "On disk",
-                            "▤",
-                            Color.parseColor("#24506A"),
-                            languageForWorkspaceFile(selected),
-                            selected,
-                            ""
+                            "On disk", "▤", Color.parseColor("#24506A"),
+                            languageForWorkspaceFile(selected), selected, ""
                         ));
                     }
                 }
