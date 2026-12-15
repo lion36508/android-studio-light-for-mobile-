@@ -108,6 +108,57 @@ public final class SourceSyntaxHighlighterHarness {
         check(containsToken(goTokens, go, "// Go comment", SourceSyntaxHighlighter.Kind.COMMENT),
             "Go line comments must be recognized.");
 
+
+        String dart = "void main() { print('hello'); } // Dart comment";
+        List<SourceSyntaxHighlighter.Token> dartTokens =
+            SourceSyntaxHighlighter.tokenize(dart, "dart");
+        check(containsToken(dartTokens, dart, "void", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "Dart keyword profile must recognize void.");
+
+        String rust = "fn main() { let ready = true; } // Rust comment";
+        List<SourceSyntaxHighlighter.Token> rustTokens =
+            SourceSyntaxHighlighter.tokenize(rust, "rust");
+        check(containsToken(rustTokens, rust, "fn", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "Rust keyword profile must recognize fn.");
+
+        String csharp = "namespace Demo { public class Program {} } // C# comment";
+        List<SourceSyntaxHighlighter.Token> csharpTokens =
+            SourceSyntaxHighlighter.tokenize(csharp, "csharp");
+        check(containsToken(csharpTokens, csharp, "namespace", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "C# keyword profile must recognize namespace.");
+
+        String swift = "func greet() { return } // Swift comment";
+        List<SourceSyntaxHighlighter.Token> swiftTokens =
+            SourceSyntaxHighlighter.tokenize(swift, "swift");
+        check(containsToken(swiftTokens, swift, "func", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "Swift keyword profile must recognize func.");
+
+        String php = "<?php echo \"not # comment\"; # PHP comment";
+        List<SourceSyntaxHighlighter.Token> phpTokens =
+            SourceSyntaxHighlighter.tokenize(php, "php");
+        check(containsToken(phpTokens, php, "echo", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "PHP keyword profile must recognize echo.");
+        check(containsToken(phpTokens, php, "# PHP comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "PHP hash comments must be recognized outside strings.");
+
+        String css = "body { color: red; } /* CSS comment */";
+        List<SourceSyntaxHighlighter.Token> cssTokens =
+            SourceSyntaxHighlighter.tokenize(css, "css");
+        check(containsToken(cssTokens, css, "/* CSS comment */", SourceSyntaxHighlighter.Kind.COMMENT),
+            "CSS block comments must be recognized.");
+
+        String yaml = "name: value # YAML comment";
+        List<SourceSyntaxHighlighter.Token> yamlTokens =
+            SourceSyntaxHighlighter.tokenize(yaml, "yaml");
+        check(containsToken(yamlTokens, yaml, "# YAML comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "YAML hash comments must be recognized.");
+
+        String toml = "name = \"value\" # TOML comment";
+        List<SourceSyntaxHighlighter.Token> tomlTokens =
+            SourceSyntaxHighlighter.tokenize(toml, "toml");
+        check(containsToken(tomlTokens, toml, "# TOML comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "TOML hash comments must be recognized.");
+
         System.out.println("SourceSyntaxHighlighter runtime harness: all checks passed.");
     }
 }
