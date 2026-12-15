@@ -52,6 +52,10 @@ class MultiLanguageSupportTests(unittest.TestCase):
         self.assertIn('root + "README.md"', self.scaffold)
         self.assertIn("CPython runtime", self.scaffold)
         self.assertIn("ProjectScaffold.createPythonScript(MainActivity.this, rawName)", self.main)
+        self.assertIn("ProjectScaffold.createSourceWorkspace(", self.main)
+        for language in ('"javascript"', '"typescript"', '"dart"', '"go"', '"rust"', '"csharp"', '"html"', '"css"', '"ruby"', '"php"', '"sql"', '"shell"'):
+            self.assertIn(language, self.main)
+        self.assertIn("Source Editing Only", self.main)
 
     def test_new_install_does_not_seed_nonexistent_demo_projects(self):
         method = self.main.split("private void initDefaultProjects()", 1)[1].split(
