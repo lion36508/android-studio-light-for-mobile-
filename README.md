@@ -1,5 +1,11 @@
 # OxDroid Studio
-### A lightweight, phone-first Android IDE prototype
+### Multi-language capability
+
+OxDroid recognizes common source formats including Java, Kotlin, C/C++, Python, JavaScript, TypeScript, Dart, Go, Rust, C#, Swift, Ruby, PHP, Shell, HTML, CSS, XML, JSON, YAML, SQL, Gradle, Markdown and TOML. Source editing and starter workspaces are not the same as compiler/runtime support.
+
+Current Android project templates are available for Java, Kotlin/Jetpack Compose and C++ NDK/CMake. Python and the additional language workspaces are currently source-editing projects only. On-device compilers, runtimes, dependency managers, debuggers and APK packaging backends are not yet integrated; Run and Build remain fail-closed. See [the language capability matrix](docs/LANGUAGE_SUPPORT.md) for the exact status and release acceptance criteria.
+
+## A lightweight, phone-first Android IDE prototype
 
 [![Android APK CI](https://github.com/lion36508/android-studio-light-for-mobile-/actions/workflows/android-apk.yml/badge.svg)](https://github.com/lion36508/android-studio-light-for-mobile-/actions/workflows/android-apk.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
