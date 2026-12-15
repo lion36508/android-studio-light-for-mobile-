@@ -845,7 +845,7 @@ public class MainActivity extends Activity {
         final String[] langs = {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
-            "🐍 Python 3 Source File (runtime not integrated)",
+            "🐍 Python Source Project (editor only)",
             "⚡ Android NDK C++ (CMake)",
             "🟣 Kotlin + Jetpack Compose"
         };
@@ -875,7 +875,7 @@ public class MainActivity extends Activity {
                             Color.parseColor("#E53935"), "java", fileStem + ".java",
                             "// Video App Starter\n// Use the generated Android project tree and connect your authorized backend API.\n");
                     } else if (which == 2) {
-                        newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
+                        newItem = new ProjectItem(rawName, "Python • Source Editing Only", "Just now", "🐍",
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
                     } else if (which == 3) {
@@ -892,9 +892,11 @@ public class MainActivity extends Activity {
                             "package com.oxdroid." + packageFolder + "\\n\\nimport androidx.activity.ComponentActivity\\n");
                     }
 
-                    if (which == 0 || which == 1 || which == 3 || which == 4) {
+                    if (which == 0 || which == 1 || which == 2 || which == 3 || which == 4) {
                         String generatedFile;
-                        if (which == 3) {
+                        if (which == 2) {
+                            generatedFile = ProjectScaffold.createPythonScript(MainActivity.this, rawName);
+                        } else if (which == 3) {
                             generatedFile = ProjectScaffold.createCpp(MainActivity.this, rawName);
                         } else if (which == 4) {
                             generatedFile = ProjectScaffold.createKotlinCompose(MainActivity.this, rawName);
