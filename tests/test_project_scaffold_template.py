@@ -50,6 +50,25 @@ class ProjectScaffoldTemplateTests(unittest.TestCase):
         self.assertIn("androidx.compose.material3", self.source)
         self.assertIn("ProjectName.javaStringContent(rawName)", self.source)
 
+    def test_python_android_template_embeds_a_real_python_runtime(self):
+        self.assertIn("createPythonAndroid(Context context, String rawName)", self.source)
+        self.assertIn("com.chaquo.python", self.source)
+        self.assertIn("17.2.0", self.source)
+        self.assertIn("version = '3.13'", self.source)
+        self.assertIn("abiFilters 'arm64-v8a', 'x86_64'", self.source)
+        self.assertIn("com.chaquo.python.android.PyApplication", self.source)
+        self.assertIn('Python.getInstance().getModule(\\"main\\")', self.source)
+        self.assertIn('callAttr(\\"get_message\\")', self.source)
+        self.assertIn("app/src/main/python/main.py", self.source)
+        self.assertIn("install '-r', 'requirements.txt'", self.source)
+
+    def test_kotlin_plugin_version_is_compatible_with_generated_gradle_wrapper(self):
+        self.assertIn("org.jetbrains.kotlin.android' version '2.4.10'", self.source)
+        self.assertIn("org.jetbrains.kotlin.plugin.compose' version '2.4.10'", self.source)
+        self.assertNotIn("version '2.0.21'", self.source)
+        properties = (ROOT / "assets/templates/gradle-wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
+        self.assertIn("gradle-8.11.1-bin.zip", properties)
+
     def test_scaffold_remains_atomic_on_partial_write_failure(self):
         self.assertIn("if (!EngineCore.saveFile(context, generatedFile[0], generatedFile[1]))", self.source)
         self.assertIn("EngineCore.deleteWorkspaceTree(context, root)", self.source)
