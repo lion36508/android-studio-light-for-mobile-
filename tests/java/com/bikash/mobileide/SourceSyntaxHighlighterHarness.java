@@ -44,7 +44,7 @@ public final class SourceSyntaxHighlighterHarness {
             "Python hash comments must be recognized outside strings.");
 
 
-        String javascript = "const url = `https://example.test/a//b`; // trailing comment\\nfunction main() { return true; }";
+        String javascript = "const url = `https://example.test/a//b`; // trailing comment\nfunction main() { return true; }";
         List<SourceSyntaxHighlighter.Token> jsTokens =
             SourceSyntaxHighlighter.tokenize(javascript, "javascript");
         check(containsToken(jsTokens, javascript, "const", SourceSyntaxHighlighter.Kind.KEYWORD),
@@ -60,17 +60,17 @@ public final class SourceSyntaxHighlighterHarness {
         check(containsToken(tsTokens, typescript, "interface", SourceSyntaxHighlighter.Kind.KEYWORD),
             "TypeScript-only keywords must be recognized.");
 
-        String sql = "SELECT '/* not comment */' FROM users -- real SQL comment\\nWHERE id = 1;";
+        String sql = "SELECT '/* not comment */' FROM users -- real SQL comment\nWHERE id = 1;";
         List<SourceSyntaxHighlighter.Token> sqlTokens =
             SourceSyntaxHighlighter.tokenize(sql, "sql");
         check(containsToken(sqlTokens, sql, "SELECT", SourceSyntaxHighlighter.Kind.KEYWORD),
-            "SQL keywords must be recognized.");
+            "SQL keywords must be recognized case-insensitively.");
         check(containsToken(sqlTokens, sql, "'/* not comment */'", SourceSyntaxHighlighter.Kind.STRING),
             "SQL comment markers inside quoted strings must remain strings.");
         check(containsToken(sqlTokens, sql, "-- real SQL comment", SourceSyntaxHighlighter.Kind.COMMENT),
             "SQL -- comments must be recognized.");
 
-        String html = "<!-- markup comment -->\\n<h1>Title</h1>";
+        String html = "<!-- markup comment -->\n<h1>Title</h1>";
         List<SourceSyntaxHighlighter.Token> htmlTokens =
             SourceSyntaxHighlighter.tokenize(html, "html");
         check(containsToken(htmlTokens, html, "<!-- markup comment -->", SourceSyntaxHighlighter.Kind.COMMENT),
@@ -84,15 +84,23 @@ public final class SourceSyntaxHighlighterHarness {
         check(containsToken(rubyTokens, ruby, "# trailing Ruby comment", SourceSyntaxHighlighter.Kind.COMMENT),
             "Ruby hash comments must be recognized.");
 
-        String pythonTriple = "doc = \"\"\"line one\\n# still string\\n// still string\"\"\"\\n# actual comment";
+        String pythonTriple = "doc = \"\"\"line one\n# still string\n// still string\"\"\"\n# actual comment";
         List<SourceSyntaxHighlighter.Token> tripleTokens =
             SourceSyntaxHighlighter.tokenize(pythonTriple, "python");
-        check(containsToken(tripleTokens, pythonTriple, "\"\\"\\"\\"line one\\n# still string\\n// still string\"\"\"", SourceSyntaxHighlighter.Kind.STRING),
+        String tripleQuote = "\"\u0022\u0022";
+        String tripleValue = tripleQuote + "line one\n# still string\n// still string" + tripleQuote;
+        check(containsToken(tripleTokens, pythonTriple, tripleValue, SourceSyntaxHighlighter.Kind.STRING),
             "Python triple-quoted strings must not be split by comment markers.");
         check(containsToken(tripleTokens, pythonTriple, "# actual comment", SourceSyntaxHighlighter.Kind.COMMENT),
             "Python comments after a triple-quoted string must still be recognized.");
 
-        String go = "package main\\nfunc main() {} // Go comment";
+        String kotlinRaw = "val message = \"\"\"https://host//path\"\"\"";
+        List<SourceSyntaxHighlighter.Token> kotlinTokens =
+            SourceSyntaxHighlighter.tokenize(kotlinRaw, "kotlin");
+        check(containsToken(kotlinTokens, kotlinRaw, "\"\"\"https://host//path\"\"\"", SourceSyntaxHighlighter.Kind.STRING),
+            "Kotlin raw strings must protect comment markers.");
+
+        String go = "package main\nfunc main() {} // Go comment";
         List<SourceSyntaxHighlighter.Token> goTokens =
             SourceSyntaxHighlighter.tokenize(go, "go");
         check(containsToken(goTokens, go, "func", SourceSyntaxHighlighter.Kind.KEYWORD),
