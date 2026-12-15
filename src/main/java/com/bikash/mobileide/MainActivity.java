@@ -109,9 +109,7 @@ public class MainActivity extends Activity {
                     removedStaleEntries = true;
                     continue;
                 }
-                String savedLanguage = item.optString(
-                    "lang", LanguageSupportRegistry.languageIdForFile(fileName)
-                );
+                String savedLanguage = item.optString("lang", LanguageSupportRegistry.languageIdForFile(fileName));
                 String detectedLanguage = LanguageSupportRegistry.languageIdForFile(fileName);
                 projectList.add(new ProjectItem(
                     name,
