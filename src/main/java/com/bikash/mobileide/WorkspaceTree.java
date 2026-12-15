@@ -101,13 +101,6 @@ public final class WorkspaceTree {
     }
 
     private static boolean isSourceFile(String name) {
-        String lower = name.toLowerCase(Locale.US);
-        return lower.endsWith(".java") || lower.endsWith(".kt")
-            || lower.endsWith(".py") || lower.endsWith(".cpp")
-            || lower.endsWith(".c") || lower.endsWith(".h")
-            || lower.endsWith(".xml") || lower.endsWith(".json")
-            || lower.endsWith(".sh") || lower.endsWith(".gradle")
-            || lower.endsWith(".txt") || lower.endsWith(".md")
-            || lower.endsWith(".pro");
+        return LanguageSupportRegistry.isEditableSource(name);
     }
 }

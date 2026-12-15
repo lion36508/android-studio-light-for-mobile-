@@ -30,6 +30,12 @@ class WorkspaceTreeModelTests(unittest.TestCase):
         self.assertIn('".gradle".equals(name)', self.source)
         self.assertIn('"build".equals(name)', self.source)
 
+    def test_source_extensions_are_shared_with_language_registry(self):
+        self.assertIn("LanguageSupportRegistry.isEditableSource(name)", self.source)
+        registry = (ROOT / "src/main/java/com/bikash/mobileide/LanguageSupportRegistry.java").read_text(encoding="utf-8")
+        for extension in ('".js"', '".ts"', '".dart"', '".go"', '".rs"', '".cs"', '".html"', '".css"', '".rb"', '".php"', '".sql"', '".toml"'):
+            self.assertIn(extension, registry)
+
     def test_directories_are_sorted_before_source_files(self):
         self.assertIn("first.isDirectory() != second.isDirectory()", self.source)
         self.assertIn("Kind.DIRECTORY", self.source)
