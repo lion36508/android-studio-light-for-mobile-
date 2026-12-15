@@ -1,6 +1,6 @@
 # OxDroid Studio: Project Status
 
-**Last reviewed:** 2026-12-15  
+**Last reviewed:** 2026-12-15
 **Maturity:** Early prototype  
 **Default branch:** `main`
 
