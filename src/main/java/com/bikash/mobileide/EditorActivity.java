@@ -1194,20 +1194,34 @@ public class EditorActivity extends Activity {
                 "android:padding", "android:gravity"};
         }
         if ("python".equalsIgnoreCase(language)) {
-            return new String[] {"def", "class", "return", "if", "else", "elif",
-                "for", "while", "break", "continue", "import", "from", "as",
-                "try", "except", "finally", "raise", "print", "range", "None",
-                "True", "False", "async", "await"};
+            return new String[] {"def", "class", "return", "if", "elif", "else",
+                "for", "while", "break", "continue", "pass", "raise", "import",
+                "from", "as", "with", "yield", "lambda", "try", "except",
+                "finally", "assert", "global", "nonlocal", "async", "await",
+                "print", "range", "len", "enumerate", "zip", "str", "int",
+                "float", "list", "dict", "set", "tuple", "self", "None",
+                "True", "False"};
         }
         if ("kotlin".equalsIgnoreCase(language)) {
             return new String[] {"fun", "val", "var", "class", "object", "interface",
                 "override", "return", "if", "else", "when", "for", "in",
-                "import", "package", "data", "sealed", "suspend", "println"};
+                "import", "package", "data", "sealed", "suspend", "println",
+                "companion", "init", "constructor", "this", "super", "is", "as",
+                "try", "catch", "finally", "throw", "null", "true", "false"};
         }
-        if ("cpp".equalsIgnoreCase(language)) {
-            return new String[] {"#include", "int", "void", "char", "bool", "string",
-                "std", "cout", "cin", "endl", "return", "namespace", "class",
-                "struct", "public", "private", "if", "else", "for", "while"};
+        if ("cpp".equalsIgnoreCase(language) || "c".equalsIgnoreCase(language)) {
+            return new String[] {"#include", "#define", "int", "void", "char", "bool",
+                "string", "std", "cout", "cin", "endl", "return", "namespace",
+                "class", "struct", "enum", "public", "private", "protected",
+                "if", "else", "for", "while", "switch", "case", "break",
+                "continue", "const", "constexpr", "auto", "nullptr", "template"};
+        }
+        if ("groovy".equalsIgnoreCase(language)) {
+            return new String[] {"plugins", "android", "dependencies", "implementation",
+                "api", "testImplementation", "classpath", "repositories", "google",
+                "mavenCentral", "namespace", "compileSdk", "defaultConfig",
+                "applicationId", "minSdk", "targetSdk", "versionCode", "versionName",
+                "chaquopy", "pip", "install", "tasks", "plugins", "sourceSets"};
         }
         return new String[] {"public", "private", "protected", "class", "static",
             "void", "int", "long", "double", "float", "String", "boolean",
