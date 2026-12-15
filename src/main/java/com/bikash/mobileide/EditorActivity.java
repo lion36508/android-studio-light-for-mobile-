@@ -2,6 +2,7 @@ package com.bikash.mobileide;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -55,6 +56,7 @@ public class EditorActivity extends Activity {
     private boolean pendingSingleLineEdit = false;
     private int pendingEditStart = 0;
 
+    private static final int REQUEST_LAYOUT_DESIGN = 4201;
     private static final String STATE_FILE = "editor_file";
     private static final String STATE_LANGUAGE = "editor_language";
     private static final String STATE_CONTENT = "editor_content";
@@ -588,6 +590,44 @@ public class EditorActivity extends Activity {
             @Override public void onClick(View v) { showFindReplaceDialog(); }
         });
         tabRow.addView(findBtn);
+
+        if (currentFileName != null && currentFileName.toLowerCase().endsWith(".xml")) {
+            TextView designBtn = new TextView(this);
+            designBtn.setText("◫ Design");
+            designBtn.setTextColor(Color.parseColor("#9CCBFF"));
+            designBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            designBtn.setGravity(Gravity.CENTER);
+            designBtn.setPadding(dp(12), 0, dp(12), 0);
+            designBtn.setMinimumHeight(dp(44));
+            designBtn.setContentDescription("Open visual designer for this Android XML layout");
+            designBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (!workspaceFileLoaded || !saveCurrentFile(false)) return;
+                    isDirty = false;
+                    Intent intent = new Intent(EditorActivity.this, LayoutDesignerActivity.class);
+                    intent.putExtra("file_name", currentFileName);
+                    startActivityForResult(intent, REQUEST_LAYOUT_DESIGN);
+                }
+            });
+            tabRow.addView(designBtn);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_LAYOUT_DESIGN || resultCode != RESULT_OK || codeEditor == null) return;
+        EngineCore.WorkspaceReadResult loaded = EngineCore.loadWorkspaceFile(this, currentFileName, "");
+        if (!loaded.success) {
+            Toast.makeText(this, loaded.error, Toast.LENGTH_LONG).show();
+            return;
+        }
+        codeEditor.setText(loaded.content);
+        workspaceFileLoaded = true;
+        isDirty = false;
+        scheduleSyntaxHighlighting();
+        updateLineNumbers();
+        refreshTabRow();
     }
 
     private void switchToWorkspaceFile(String fileName, String language) {
