@@ -53,9 +53,12 @@ public class OxLinuxEngine {
             }
 
             // Recover a previously validated install if the app stopped during promotion.
-            if (!rootDir.exists() && isValidInstall(backupDir)) {
-                if (!backupDir.renameTo(rootDir)) {
-                    throw new IOException("A valid backup exists but could not be restored.");
+            if (isValidInstall(backupDir)) {
+                if (rootDir.exists() && !deleteOwnedTree(rootDir, filesRoot)) {
+                    throw new IOException("A validated backup exists, but the incomplete rootfs could not be cleared.");
+                }
+                if (!backupDir.renameTo(rootDir) || !isValidInstall(rootDir)) {
+                    throw new IOException("A valid backup exists but could not be restored and revalidated.");
                 }
                 initializationError = null;
                 return true;
