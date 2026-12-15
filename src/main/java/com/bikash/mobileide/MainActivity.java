@@ -893,7 +893,8 @@ public class MainActivity extends Activity {
         final String[] langs = {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
-            "🐍 Python 3 Source File (runtime not integrated)",
+            "🐍 Android App (Python + Chaquopy)",
+            "🐍 Python 3 Source File (script only)",
             "⚡ Android NDK C++ (CMake)",
             "🟣 Kotlin + Jetpack Compose"
         };
@@ -917,34 +918,40 @@ public class MainActivity extends Activity {
                     if (which == 0) {
                         newItem = new ProjectItem(rawName, "Java • Android SDK", "Just now", "☕",
                             Color.parseColor("#00ACC1"), "java", fileStem + ".java",
-                            "public class " + ProjectName.javaClassName(rawName) + " {\n    public static void main(String[] args) {\n        System.out.println(\"🚀 Welcome to " + ProjectName.javaStringContent(rawName) + " (Java)!\");\n    }\n}");
+                            "public class " + ProjectName.javaClassName(rawName) + " {\n    public static void main(String[] args) {\n        System.out.println(\"Welcome to " + ProjectName.javaStringContent(rawName) + " (Java)!\");\n    }\n}");
                     } else if (which == 1) {
                         newItem = new ProjectItem(rawName, "Video App • Android Java", "Just now", "▶",
                             Color.parseColor("#E53935"), "java", fileStem + ".java",
-                            "// Video App Starter\n// Use the generated Android project tree and connect your authorized backend API.\n");
+                            "// Video App Starter\n// Connect your authorized backend API.\n");
                     } else if (which == 2) {
-                        newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
-                            Color.parseColor("#D29922"), "python", fileStem + ".py",
-                            "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
+                        newItem = new ProjectItem(rawName, "Python 3 • Android / Chaquopy", "Just now", "🐍",
+                            Color.parseColor("#D29922"), "python",
+                            "projects/" + fileStem + "/app/src/main/python/main.py",
+                            "def get_message():\n    return \"Python is embedded in this Android app.\"\n");
                     } else if (which == 3) {
-                        String packageFolder = fileStem.replace('-', '_');
+                        newItem = new ProjectItem(rawName, "Python 3 • Source File (no app runtime)", "Just now", "🐍",
+                            Color.parseColor("#D29922"), "python", fileStem + ".py",
+                            "# " + ProjectName.pythonStringContent(rawName) + "\nprint('Python source file')\n");
+                    } else if (which == 4) {
                         newItem = new ProjectItem(rawName, "C++ • Android NDK / CMake", "Just now", "⚡",
                             Color.parseColor("#8957E5"), "cpp",
                             "projects/" + fileStem + "/app/src/main/cpp/native-lib.cpp",
-                            "#include <jni.h>\\n#include <string>\\n\\n// Native Android library entry point.\\n");
+                            "#include <jni.h>\\n#include <string>\\n\\n// Android NDK native library source.\\n");
                     } else {
                         String packageFolder = fileStem.replace('-', '_');
                         newItem = new ProjectItem(rawName, "Kotlin • Jetpack Compose", "Just now", "🟣",
                             Color.parseColor("#2EA043"), "kotlin",
                             "projects/" + fileStem + "/app/src/main/java/com/oxdroid/" + packageFolder + "/MainActivity.kt",
-                            "package com.oxdroid." + packageFolder + "\\n\\nimport androidx.activity.ComponentActivity\\n");
+                            "package com.oxdroid." + packageFolder + "\\n");
                     }
 
-                    if (which == 0 || which == 1 || which == 3 || which == 4) {
+                    if (which == 0 || which == 1 || which == 2 || which == 4 || which == 5) {
                         String generatedFile;
-                        if (which == 3) {
-                            generatedFile = ProjectScaffold.createCpp(MainActivity.this, rawName);
+                        if (which == 2) {
+                            generatedFile = ProjectScaffold.createPythonAndroid(MainActivity.this, rawName);
                         } else if (which == 4) {
+                            generatedFile = ProjectScaffold.createCpp(MainActivity.this, rawName);
+                        } else if (which == 5) {
                             generatedFile = ProjectScaffold.createKotlinCompose(MainActivity.this, rawName);
                         } else {
                             generatedFile = ProjectScaffold.create(MainActivity.this, rawName, which == 1);
