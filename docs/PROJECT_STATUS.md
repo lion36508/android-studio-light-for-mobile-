@@ -1,6 +1,6 @@
 # OxDroid Studio: Project Status
 
-**Last reviewed:** 2026-10-30  
+**Last reviewed:** 2026-12-15  
 **Maturity:** Early prototype  
 **Default branch:** `main`
 
@@ -8,7 +8,7 @@ This page records what is present and what still needs implementation. A feature
 
 ## Verified in the repository
 
-- Dashboard and editor controls now expose accessible names and minimum 48dp touch targets where applicable. Decorative text/icon children are grouped to avoid duplicate announcements. See [Accessibility Notes](ACCESSIBILITY.md).
+- Dashboard and editor controls expose accessible names and minimum 48dp touch targets where applicable. The dashboard handles an empty project catalog, and primary cards use restrained entrance/press motion; the editor output console animates open/closed. See [Accessibility Notes](ACCESSIBILITY.md).
 
 - Workspace source writes now use Android `AtomicFile`; reads loop until EOF and distinguish missing files from I/O errors. The editor blocks unsafe save/build/run actions when the current file could not be loaded. See [Workspace File I/O](WORKSPACE_FILE_IO.md).
 
@@ -22,8 +22,8 @@ This page records what is present and what still needs implementation. A feature
 
 - Java Android application entry point and editor activity exist.
 - Project scaffolding code exists.
-- Android manifest declares package `com.bikash.mobileide`, minimum SDK 24, and target SDK 30.
-- A GitHub Actions workflow builds the current source with JDK 17 and Android Build Tools 35.0.0.
+- Android manifest declares package `com.bikash.mobileide`, minimum SDK 24, and target SDK 36.
+- A GitHub Actions workflow builds the current source with JDK 17, Android SDK Platform 36, and Android Build Tools 36.0.0.
 - The workflow successfully compiled, packaged, aligned, and signed a debug APK in the hosted CI environment.
 - The workflow uploaded a temporary artifact named `oxdroid-mobile-ide-debug-apk`.
 
