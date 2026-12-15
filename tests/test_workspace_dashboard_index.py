@@ -83,6 +83,15 @@ class WorkspaceDashboardIndexTests(unittest.TestCase):
         self.assertNotIn("deleteWorkspaceTree", remove_block)
         self.assertIn("saveProjectCatalog()", remove_block)
 
+    def test_dashboard_uses_shared_workspace_tree_model(self):
+        self.assertIn("WorkspaceTree.listChildren(this, relativeDirectory)", self.source)
+        tree = (ROOT / "src/main/java/com/bikash/mobileide/WorkspaceTree.java").read_text(encoding="utf-8")
+        self.assertIn("enum Kind { DIRECTORY, SOURCE_FILE }", tree)
+        self.assertIn("MAX_DEPTH = 24", tree)
+        self.assertIn("MAX_CHILDREN = 200", tree)
+        self.assertIn('nodes.add(new Node(name, relative, Kind.DIRECTORY))', tree)
+        self.assertIn('nodes.add(new Node(name, relative, Kind.SOURCE_FILE))', tree)
+
     def test_workspace_tree_delete_stays_inside_private_workspace(self):
         engine = (ROOT / "src/main/java/com/bikash/mobileide/EngineCore.java").read_text(encoding="utf-8")
         self.assertIn("public static synchronized boolean deleteWorkspaceTree", engine)
