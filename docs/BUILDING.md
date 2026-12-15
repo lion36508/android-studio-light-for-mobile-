@@ -92,7 +92,7 @@ The script stops if a required tool or signing variable is missing. A successful
 The workflow at `.github/workflows/android-apk.yml`:
 
 1. Checks out the selected commit.
-2. Sets up JDK 17 and Android Build Tools 35.0.0.
+2. Sets up JDK 17 and Android Build Tools 36.0.0.
 3. Wires AAPT, D8, ZipAlign, ApkSigner, and ECJ.
 4. Creates a temporary CI-only signing key.
 5. Runs `build.sh`.
