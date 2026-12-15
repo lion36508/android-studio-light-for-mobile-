@@ -78,6 +78,7 @@ public final class AppLogStore {
         try (FileInputStream input = new FileInputStream(file);
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             long skip = Math.max(0L, file.length() - MAX_READ_BYTES);
+            boolean omittedEarlierBytes = skip > 0;
             while (skip > 0) {
                 long count = input.skip(skip);
                 if (count <= 0) break;
@@ -90,7 +91,7 @@ public final class AppLogStore {
                 output.write(buffer, 0, accepted);
             }
             String value = new String(output.toByteArray(), StandardCharsets.UTF_8);
-            return skip > 0 ? "[Earlier log bytes omitted]\n" + value : value;
+            return omittedEarlierBytes ? "[Earlier log bytes omitted]\n" + value : value;
         } catch (Exception error) {
             return "Unable to read application diagnostics: " + error.getClass().getSimpleName();
         }
