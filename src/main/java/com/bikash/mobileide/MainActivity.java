@@ -17,6 +17,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -353,19 +354,18 @@ public class MainActivity extends Activity {
         bannerCopy.addView(bannerSubtitle);
         bannerCopy.addView(bannerAction);
         bannerWrapper.addView(bannerCopy);
-        bannerWrapper.setContentDescription("Continue coding in " + projectList.get(0).name);
+        bannerWrapper.setContentDescription(projectList.isEmpty()
+            ? "Create your first project in OxDroid Studio"
+            : "Continue coding in " + projectList.get(0).name);
         addTouchEffect(bannerWrapper);
         bannerWrapper.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (projectList.isEmpty()) {
-                    showNewProjectDialog();
-                } else {
-                    openEditorWithProject(projectList.get(0));
-                }
+                openFirstProjectOrCreate();
             }
         });
         content.addView(bannerWrapper);
+        animateContentIn(bannerWrapper, 20L);
 
         // 3. QUICK ACTIONS — TWO-COLUMN GRID FOR NARROW PHONE SCREENS
         LinearLayout actionsGrid = new LinearLayout(this);
@@ -427,7 +427,10 @@ public class MainActivity extends Activity {
         ));
         actionsGrid.addView(secondaryActionsRow);
         content.addView(actionsGrid);
-        content.addView(buildBuildStatusCard());
+        animateContentIn(actionsGrid, 75L);
+        View buildStatusCard = buildBuildStatusCard();
+        content.addView(buildStatusCard);
+        animateContentIn(buildStatusCard, 120L);
 
         // 4. RECENT PROJECTS HEADER (Recent Projects + See All >)
         LinearLayout recentHeader = new LinearLayout(this);
@@ -501,7 +504,7 @@ public class MainActivity extends Activity {
         bottomNav.addView(buildNavTab("</>", "Editor", false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openEditorWithProject(projectList.get(0));
+                openFirstProjectOrCreate();
             }
         }));
         bottomNav.addView(buildNavTab("⚙", "Settings", false, new View.OnClickListener() {
@@ -762,6 +765,7 @@ public class MainActivity extends Activity {
             });
 
             projectsContainer.addView(card);
+            animateContentIn(card, Math.min(shown, 4) * 35L);
             shown++;
         }
 
@@ -1240,14 +1244,43 @@ public class MainActivity extends Activity {
         view.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    v.setAlpha(0.7f);
-                } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    v.setAlpha(1.0f);
+                int action = event.getAction();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    v.animate().cancel();
+                    v.animate().alpha(0.84f).scaleX(0.985f).scaleY(0.985f)
+                        .setDuration(90L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    v.animate().cancel();
+                    v.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                        .setDuration(170L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
                 }
                 return false;
             }
         });
+    }
+
+    private void animateContentIn(View view, long delayMillis) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.setTranslationY(dp(12));
+        view.animate().alpha(1f).translationY(0f)
+            .setStartDelay(delayMillis)
+            .setDuration(280L)
+            .setInterpolator(new DecelerateInterpolator())
+            .start();
+    }
+
+    private void openFirstProjectOrCreate() {
+        if (projectList.isEmpty()) {
+            showNewProjectDialog();
+            return;
+        }
+        openEditorWithProject(projectList.get(0));
     }
 
     private int dp(int val) {
