@@ -1,5 +1,7 @@
 # [P1] Make workspace file reads complete and writes atomic
 
+> **Status:** Resolved: EngineCore now uses Android AtomicFile, reads complete streams, distinguishes missing files from read errors, and stops when a required save fails. This document is retained as a historical defect report.
+
 ## Summary
 
 Workspace file handling has several reliability gaps: `loadFile()` assumes one read fills the entire buffer, save operations write directly over the existing file, and `executeCode()` ignores the save result.
