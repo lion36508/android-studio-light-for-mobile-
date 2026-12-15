@@ -61,7 +61,7 @@ class EditorProductivityTests(unittest.TestCase):
 
     def test_workspace_picker_uses_folder_navigation_and_canonical_paths(self):
         self.assertIn("private void showWorkspaceDirectoryPicker(", self.editor)
-        self.assertIn("canonical.getPath().startsWith(canonicalRoot + File.separator)", self.editor)
+        self.assertIn("WorkspaceTree.listChildren(this, relativeDirectory)", self.editor)
         self.assertIn("canonical.isDirectory()", self.editor)
         self.assertIn("canonical.isFile() && isEditorFile(name)", self.editor)
         self.assertIn("showWorkspaceDirectoryPicker(selectedPath)", self.editor)
