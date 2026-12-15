@@ -55,8 +55,10 @@ class DashboardEmptyStateAndMotionTests(unittest.TestCase):
     def test_shell_and_compiler_choices_are_labelled_as_source_only(self):
         self.assertIn("Open Shell Script Editor (execution disabled)", self.main)
         self.assertNotIn("Open Interactive Linux Shell Terminal", self.main)
-        self.assertIn("C++ Source File (compiler not integrated)", self.main)
-        self.assertIn("C++ • Source Only", self.main)
+        self.assertIn("Android NDK C++ (CMake)", self.main)
+        self.assertIn("C++ • Android NDK / CMake", self.main)
+        self.assertIn("Kotlin + Jetpack Compose", self.main)
+        self.assertIn("Kotlin • Jetpack Compose", self.main)
         self.assertIn("Python 3 Source File (runtime not integrated)", self.main)
 
 if __name__ == "__main__":
