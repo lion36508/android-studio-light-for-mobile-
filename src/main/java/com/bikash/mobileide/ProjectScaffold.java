@@ -111,6 +111,45 @@ public final class ProjectScaffold {
         }
     }
 
+    /**
+     * Creates a portable Python source workspace. This is deliberately not
+     * advertised as an Android APK project until CPython and a packaging backend exist.
+     */
+    public static synchronized String createPythonScript(Context context, String rawName) {
+        if (ProjectName.validationError(rawName) != null) return null;
+        String slug = ProjectName.fileStem(rawName);
+        String root = "projects/" + slug + "/";
+        String mainPath = root + "main.py";
+        if (EngineCore.workspaceEntryExists(context, root)) return null;
+
+        String[][] files = {
+            {root + "README.md",
+                "# " + rawName + "\n\n" +
+                "Python source workspace created by OxDroid Studio.\n\n" +
+                "Current capability: edit and save Python source. A CPython runtime,\n" +
+                "package manager, test runner and Android APK packager are not yet integrated.\n"},
+            {mainPath,
+                "# " + rawName + "\n" +
+                "\ndef main():\n" +
+                "    message = " + ProjectName.pythonStringContent("Hello from " + rawName) + "\n" +
+                "    print(message)\n" +
+                "\nif __name__ == \"__main__\":\n" +
+                "    main()\n"}
+        };
+        try {
+            for (String[] file : files) {
+                if (!EngineCore.saveFile(context, file[0], file[1])) {
+                    EngineCore.deleteWorkspaceTree(context, root);
+                    return null;
+                }
+            }
+            return mainPath;
+        } catch (RuntimeException error) {
+            EngineCore.deleteWorkspaceTree(context, root);
+            return null;
+        }
+    }
+
     /** Creates a native C++ Android project using the NDK and CMake. */
     public static synchronized String createCpp(Context context, String rawName) {
         if (ProjectName.validationError(rawName) != null) return null;
