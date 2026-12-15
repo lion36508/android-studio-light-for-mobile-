@@ -771,7 +771,7 @@ public class EditorActivity extends Activity {
             return;
         }
         isDirty = false;
-        consoleContainer.setVisibility(View.VISIBLE);
+        showConsoleWithAnimation();
         consoleOutputTv.setText("Checking the on-device Android build toolchain...");
         final String status = EngineCore.buildToolStatus(this);
         consoleOutputTv.setText(status);
