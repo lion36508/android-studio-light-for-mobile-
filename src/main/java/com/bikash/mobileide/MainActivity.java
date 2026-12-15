@@ -847,7 +847,19 @@ public class MainActivity extends Activity {
             "▶ Video App Starter (Java)",
             "🐍 Python Source Project (editor only)",
             "⚡ Android NDK C++ (CMake)",
-            "🟣 Kotlin + Jetpack Compose"
+            "🟣 Kotlin + Jetpack Compose",
+            "🟨 JavaScript Source Project (editor only)",
+            "🔷 TypeScript Source Project (editor only)",
+            "🎯 Dart Source Project (editor only)",
+            "🐹 Go Source Project (editor only)",
+            "🦀 Rust Source Project (editor only)",
+            "🔹 C# Source Project (editor only)",
+            "🌐 HTML Source Project (editor only)",
+            "🎨 CSS Source Project (editor only)",
+            "💎 Ruby Source Project (editor only)",
+            "🐘 PHP Source Project (editor only)",
+            "🗄️ SQL Source Project (editor only)",
+            "⌨️ Shell Script Project (execution disabled)"
         };
 
         new AlertDialog.Builder(this)
@@ -866,7 +878,41 @@ public class MainActivity extends Activity {
                     String fileStem = ProjectName.fileStem(rawName);
 
                     ProjectItem newItem;
-                    if (which == 0) {
+                    if (which >= 5) {
+                        String[] languageIds = {
+                            "javascript", "typescript", "dart", "go", "rust", "csharp",
+                            "html", "css", "ruby", "php", "sql", "shell"
+                        };
+                        String[] languageNames = {
+                            "JavaScript", "TypeScript", "Dart", "Go", "Rust", "C#",
+                            "HTML", "CSS", "Ruby", "PHP", "SQL", "Shell"
+                        };
+                        String[] languageIcons = {
+                            "JS", "TS", "D", "Go", "Rs", "C#", "HTML", "CSS", "Rb", "PHP", "SQL", "$"
+                        };
+                        int languageIndex = which - 5;
+                        if (languageIndex < 0 || languageIndex >= languageIds.length) return;
+                        String generatedFile = ProjectScaffold.createSourceWorkspace(
+                            MainActivity.this, rawName, languageIds[languageIndex]
+                        );
+                        if (generatedFile == null) {
+                            Toast.makeText(MainActivity.this, "Could not create source workspace. Existing projects are never overwritten.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        EngineCore.WorkspaceReadResult loaded = EngineCore.loadWorkspaceFile(
+                            MainActivity.this, generatedFile, ""
+                        );
+                        if (!loaded.success) {
+                            EngineCore.deleteWorkspaceTree(MainActivity.this, "projects/" + fileStem);
+                            Toast.makeText(MainActivity.this, loaded.error, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        newItem = new ProjectItem(rawName,
+                            languageNames[languageIndex] + " • Source Editing Only",
+                            "Just now", languageIcons[languageIndex],
+                            Color.parseColor("#64748B"), languageIds[languageIndex],
+                            generatedFile, loaded.content);
+                    } else if (which == 0) {
                         newItem = new ProjectItem(rawName, "Java • Android SDK", "Just now", "☕",
                             Color.parseColor("#00ACC1"), "java", fileStem + ".java",
                             "public class " + ProjectName.javaClassName(rawName) + " {\n    public static void main(String[] args) {\n        System.out.println(\"🚀 Welcome to " + ProjectName.javaStringContent(rawName) + " (Java)!\");\n    }\n}");
@@ -892,7 +938,7 @@ public class MainActivity extends Activity {
                             "package com.oxdroid." + packageFolder + "\\n\\nimport androidx.activity.ComponentActivity\\n");
                     }
 
-                    if (which == 0 || which == 1 || which == 2 || which == 3 || which == 4) {
+                    if (which >= 0 && which <= 4) {
                         String generatedFile;
                         if (which == 2) {
                             generatedFile = ProjectScaffold.createPythonScript(MainActivity.this, rawName);
