@@ -59,7 +59,9 @@ class DashboardEmptyStateAndMotionTests(unittest.TestCase):
         self.assertIn("C++ • Android NDK / CMake", self.main)
         self.assertIn("Kotlin + Jetpack Compose", self.main)
         self.assertIn("Kotlin • Jetpack Compose", self.main)
-        self.assertIn("Python 3 Source File (runtime not integrated)", self.main)
+        self.assertIn("Android App (Python + Chaquopy)", self.main)
+        self.assertIn("Python 3 Source File (script only)", self.main)
+        self.assertIn("ProjectScaffold.createPythonAndroid", self.main)
 
 if __name__ == "__main__":
     unittest.main()
