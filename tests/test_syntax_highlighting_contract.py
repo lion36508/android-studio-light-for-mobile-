@@ -42,9 +42,19 @@ class SyntaxHighlightingContractTests(unittest.TestCase):
 
     def test_hash_comments_are_language_aware(self):
         lexer = LEXER.read_text(encoding="utf-8")
-        self.assertIn('"python".equalsIgnoreCase(language)', lexer)
-        self.assertIn('"shell".equalsIgnoreCase(language)', lexer)
+        self.assertIn('isOneOf(lang, "python", "shell", "ruby", "yaml", "toml", "php")', lexer)
         self.assertIn("if (hashComments && c == '#')", lexer)
+        self.assertIn('boolean sqlComments = "sql".equals(lang)', lexer)
+        self.assertIn('boolean markupComments = isOneOf(lang, "html", "xml")', lexer)
+
+    def test_language_specific_keyword_profiles_exist(self):
+        lexer = LEXER.read_text(encoding="utf-8")
+        for profile in ("JAVA", "KOTLIN", "PYTHON", "CPP", "JAVASCRIPT",
+                        "TYPESCRIPT", "DART", "GO", "RUST", "CSHARP",
+                        "SWIFT", "RUBY", "PHP", "SQL", "SHELL"):
+            self.assertIn("Set<String> " + profile, lexer)
+        self.assertIn('keywords.contains(keyword)', lexer)
+        self.assertIn('word.toLowerCase(Locale.ROOT)', lexer)
 
 
 if __name__ == "__main__":
