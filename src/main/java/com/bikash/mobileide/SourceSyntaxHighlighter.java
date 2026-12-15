@@ -88,6 +88,20 @@ public final class SourceSyntaxHighlighter {
         return tokens;
     }
 
+    /** Tokenizes one bounded source range and returns absolute document offsets. */
+    public static List<Token> tokenizeRange(CharSequence source, String language, int start, int end) {
+        List<Token> absolute = new ArrayList<Token>();
+        if (source == null || source.length() == 0) return absolute;
+        int safeStart = Math.max(0, Math.min(start, source.length()));
+        int safeEnd = Math.max(safeStart, Math.min(end, source.length()));
+        if (safeStart == safeEnd) return absolute;
+        List<Token> local = tokenize(source.subSequence(safeStart, safeEnd), language);
+        for (Token token : local) {
+            absolute.add(new Token(token.start + safeStart, token.end + safeStart, token.kind));
+        }
+        return absolute;
+    }
+
     private static int scanQuoted(CharSequence source, int start, char quote) {
         int i = start + 1;
         while (i < source.length()) {

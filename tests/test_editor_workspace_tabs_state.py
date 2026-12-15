@@ -17,13 +17,15 @@ class EditorWorkspaceTabsStateTests(unittest.TestCase):
         self.assertNotIn("Main.kt", self.source)
         self.assertNotIn("script.py", self.source)
         self.assertIn("showWorkspaceFilePicker()", self.source)
-        self.assertIn("collectWorkspaceFiles(root, root, files, 0)", self.source)
+        self.assertIn('showWorkspaceDirectoryPicker("")', self.source)
+        self.assertIn("WorkspaceTree.listChildren(this, relativeDirectory)", self.source)
 
     def test_workspace_scan_is_bounded_and_skips_symlinks(self):
-        self.assertIn("files.size() >= 200", self.source)
-        self.assertIn("depth > 24", self.source)
-        self.assertIn("if (!canonical.equals(child.getAbsoluteFile())) continue;", self.source)
-        self.assertIn('".gradle".equals(name)', self.source)
+        tree = (ROOT / "src/main/java/com/bikash/mobileide/WorkspaceTree.java").read_text(encoding="utf-8")
+        self.assertIn("MAX_CHILDREN = 200", tree)
+        self.assertIn("MAX_DEPTH = 24", tree)
+        self.assertIn("canonical.equals(child.getAbsoluteFile())", tree)
+        self.assertIn('".gradle".equals(name)', tree)
 
     def test_tabs_switch_save_and_close_workspace_files(self):
         self.assertIn("switchToWorkspaceFile(item.fileName, item.language)", self.source)

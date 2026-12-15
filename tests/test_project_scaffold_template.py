@@ -26,6 +26,30 @@ class ProjectScaffoldTemplateTests(unittest.TestCase):
         self.assertNotIn('package=\\"', self.source)
         self.assertIn('namespace ', self.source)
 
+    def test_generated_projects_include_real_gradle_wrapper(self):
+        self.assertIn('templates/gradle-wrapper/gradle-wrapper.jar', self.source)
+        self.assertIn('templates/gradle-wrapper/gradlew', self.source)
+        self.assertIn('templates/gradle-wrapper/gradlew.bat', self.source)
+        self.assertIn('EngineCore.copyBundledAsset(context, wrapper[0], wrapper[1])', self.source)
+        self.assertIn('setExecutable(true, true)', self.source)
+        properties = (ROOT / "assets/templates/gradle-wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
+        self.assertIn("gradle-8.11.1-bin.zip", properties)
+        self.assertTrue((ROOT / "assets/templates/gradle-wrapper/gradle-wrapper.jar").read_bytes().startswith(b"PK\x03\x04"))
+
+    def test_native_cpp_template_generates_ndk_and_cmake_project(self):
+        self.assertIn("createCpp(Context context, String rawName)", self.source)
+        self.assertIn("externalNativeBuild", self.source)
+        self.assertIn("abiFilters 'arm64-v8a'", self.source)
+        self.assertIn("CMakeLists.txt", self.source)
+        self.assertIn("native-lib.cpp", self.source)
+        self.assertIn("JNIEXPORT jstring", self.source)
+
+    def test_kotlin_template_generates_compose_and_escapes_name(self):
+        self.assertIn("createKotlinCompose(Context context, String rawName)", self.source)
+        self.assertIn("org.jetbrains.kotlin.plugin.compose", self.source)
+        self.assertIn("androidx.compose.material3", self.source)
+        self.assertIn("ProjectName.javaStringContent(rawName)", self.source)
+
     def test_scaffold_remains_atomic_on_partial_write_failure(self):
         self.assertIn("if (!EngineCore.saveFile(context, generatedFile[0], generatedFile[1]))", self.source)
         self.assertIn("EngineCore.deleteWorkspaceTree(context, root)", self.source)

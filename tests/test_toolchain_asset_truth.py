@@ -32,7 +32,7 @@ class ToolchainAssetTruthTests(unittest.TestCase):
             ROOT / "src/main/java/com/bikash/mobileide/EngineCore.java"
         ).read_text(encoding="utf-8")
         start = source.index("public static ExecutionResult executeCodeResult")
-        end = source.index("// =========================================================================", start)
+        end = source.index("public static String executeCode(", start)
         body = source[start:end]
         self.assertIn("NOT executed", body)
         self.assertIn("public static String executeCode(Context context", source)
@@ -40,6 +40,10 @@ class ToolchainAssetTruthTests(unittest.TestCase):
         self.assertIn("isolated execution sandbox is not available", body)
         self.assertNotIn("executeRealPython(", body)
         self.assertNotIn("executeRealCpp(", body)
+        self.assertNotIn("executeRealPython(", source)
+        self.assertNotIn("executeRealCpp(", source)
+        self.assertNotIn("executeRealJvm(", source)
+        self.assertNotIn("class PyEnv", source)
 
 
 if __name__ == "__main__":

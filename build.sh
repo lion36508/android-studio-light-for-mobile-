@@ -33,6 +33,36 @@ require_tool() {
     }
 }
 
+configure_java_memory() {
+    local available_kb="" available_mb heap_mb java_opts
+    if [[ -r /proc/meminfo ]]; then
+        available_kb="$(awk '/^MemAvailable:/ { print $2; exit }' /proc/meminfo)"
+        if [[ -z "$available_kb" ]]; then
+            available_kb="$(awk '/^MemTotal:/ { print $2; exit }' /proc/meminfo)"
+        fi
+    fi
+
+    # Use a conservative fallback on hosts without /proc/meminfo.
+    [[ "$available_kb" =~ ^[0-9]+$ ]] || available_kb=2097152
+    available_mb=$((available_kb / 1024))
+    if (( available_mb < 640 )); then
+        fail "Only ${available_mb} MiB RAM is available. Free memory before starting ECJ/D8 to avoid an out-of-memory build."
+    fi
+
+    heap_mb=$((available_mb * 60 / 100))
+    (( heap_mb > 2048 )) && heap_mb=2048
+    (( heap_mb < 384 )) && heap_mb=384
+
+    java_opts="-XX:+UseSerialGC -XX:ActiveProcessorCount=2"
+    if [[ " ${JAVA_TOOL_OPTIONS:-} " != *" -Xmx"* ]]; then
+        java_opts="-Xms64m -Xmx${heap_mb}m $java_opts"
+    fi
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$java_opts"
+    echo "[*] Java memory policy: ${available_mb} MiB available; max heap ${heap_mb} MiB (existing Xmx is respected)."
+}
+
+configure_java_memory
+
 normalize_absolute_path() {
     local input="$1"
     local part last_index

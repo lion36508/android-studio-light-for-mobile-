@@ -16,5 +16,7 @@
         </activity>
         <!-- नई स्क्रीन को रजिस्टर किया गया -->
         <activity android:name=".EditorActivity" />
+        <activity android:name=".LayoutDesignerActivity" android:exported="false" />
+        <activity android:name=".AppDiagnosticsActivity" android:exported="false" />
     </application>
 </manifest>
