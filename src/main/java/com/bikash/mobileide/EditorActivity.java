@@ -18,6 +18,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -47,7 +49,11 @@ public class EditorActivity extends Activity {
     private ScrollView editorScroll;
     private HorizontalScrollView editorHorizontalScroll;
     private TextView runButton;
+    private TextView cancelRunButton;
     private TextView activeTabLabel;
+    private LinearLayout completionRow;
+    private boolean pendingSingleLineEdit = false;
+    private int pendingEditStart = 0;
 
     private static final String STATE_FILE = "editor_file";
     private static final String STATE_LANGUAGE = "editor_language";
@@ -248,6 +254,20 @@ public class EditorActivity extends Activity {
         });
         topBar.addView(runButton);
 
+        cancelRunButton = new TextView(this);
+        cancelRunButton.setText("■");
+        cancelRunButton.setTextColor(Color.parseColor("#FF7B72"));
+        cancelRunButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        cancelRunButton.setGravity(Gravity.CENTER);
+        cancelRunButton.setMinimumWidth(dp(44));
+        cancelRunButton.setMinimumHeight(dp(48));
+        cancelRunButton.setContentDescription("Cancel current run request");
+        cancelRunButton.setVisibility(View.GONE);
+        cancelRunButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { cancelCurrentRun(); }
+        });
+        topBar.addView(cancelRunButton);
+
         // 🛠️ BUILD BUTTON
         TextView buildBtn = new TextView(this);
         buildBtn.setText("🛠️ BUILD");
@@ -285,6 +305,19 @@ public class EditorActivity extends Activity {
         });
         topBar.addView(saveBtn);
 
+        TextView findBtn = new TextView(this);
+        findBtn.setText("⌕");
+        findBtn.setTextColor(Color.parseColor("#9CCBFF"));
+        findBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        findBtn.setGravity(Gravity.CENTER);
+        findBtn.setMinimumWidth(dp(44));
+        findBtn.setMinimumHeight(dp(48));
+        findBtn.setContentDescription("Find and replace in current file");
+        findBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showFindReplaceDialog(); }
+        });
+        topBar.addView(findBtn);
+
         root.addView(topBar);
 
         // 2. REAL WORKSPACE FILE TABS — no hard-coded language demo files.
@@ -298,6 +331,15 @@ public class EditorActivity extends Activity {
 
         tabScroll.addView(tabRow);
         root.addView(tabScroll);
+
+        completionRow = new LinearLayout(this);
+        completionRow.setOrientation(LinearLayout.HORIZONTAL);
+        completionRow.setGravity(Gravity.CENTER_VERTICAL);
+        completionRow.setPadding(dp(6), dp(2), dp(6), dp(2));
+        completionRow.setBackgroundColor(Color.parseColor("#111C2A"));
+        completionRow.setVisibility(View.GONE);
+        root.addView(completionRow, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
 
         // 3. MAIN CODE EDITOR + LINE NUMBERS
         editorScroll = new ScrollView(this);
@@ -333,10 +375,20 @@ public class EditorActivity extends Activity {
         codeEditor.setMinWidth(dp(340));
         codeEditor.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                pendingEditStart = start;
+                String removed = s.subSequence(start, start + count).toString();
+                pendingSingleLineEdit = removed.indexOf('\n') < 0 && removed.indexOf('\r') < 0;
+            }
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
+                pendingEditStart = start;
+                String inserted = s.subSequence(start, start + count).toString();
+                if (inserted.indexOf('\n') >= 0 || inserted.indexOf('\r') >= 0) {
+                    pendingSingleLineEdit = false;
+                }
                 isDirty = true;
+                updateCompletionSuggestions(s);
                 if (activeTabLabel != null) {
                     activeTabLabel.setText("● " + new File(currentFileName).getName());
                 }
@@ -708,6 +760,7 @@ public class EditorActivity extends Activity {
         runInProgress = true;
         runButton.setEnabled(false);
         runButton.setText("SAVING…");
+        if (cancelRunButton != null) cancelRunButton.setVisibility(View.VISIBLE);
         showConsoleWithAnimation();
         consoleOutputTv.setText("Execution is disabled until an isolated sandbox is available. Saving source only...");
 
@@ -747,6 +800,7 @@ public class EditorActivity extends Activity {
                             consoleOutputTv.setText(output);
                         }
                         runInProgress = false;
+                        if (cancelRunButton != null) cancelRunButton.setVisibility(View.GONE);
                         if (runButton != null) {
                             runButton.setEnabled(true);
                             runButton.setText("▶ RUN");
@@ -758,6 +812,23 @@ public class EditorActivity extends Activity {
         }, "oxdroid-run-status");
         activeRunThread.setDaemon(true);
         activeRunThread.start();
+    }
+
+    private void cancelCurrentRun() {
+        if (!runInProgress) return;
+        runGeneration.incrementAndGet();
+        Thread worker = activeRunThread;
+        activeRunThread = null;
+        if (worker != null) worker.interrupt();
+        runInProgress = false;
+        if (runButton != null) {
+            runButton.setEnabled(true);
+            runButton.setText("▶ RUN");
+        }
+        if (cancelRunButton != null) cancelRunButton.setVisibility(View.GONE);
+        if (consoleOutputTv != null) consoleOutputTv.setText(
+            "Cancelled. Source was saved, but no source code was executed.");
+        Toast.makeText(this, "Run request cancelled.", Toast.LENGTH_SHORT).show();
     }
 
     private void runBuildPipeline() {
@@ -912,11 +983,28 @@ public class EditorActivity extends Activity {
             activeHighlightTask.cancel(true);
             activeHighlightTask = null;
         }
-        // Do not queue stale snapshots behind a long-running parse.
         highlightExecutor.getQueue().clear();
 
         final String snapshot = codeEditor.getText().toString();
         final String language = currentLanguage;
+        final boolean singleLineEdit = pendingSingleLineEdit;
+        final int editStart = Math.max(0, Math.min(pendingEditStart, snapshot.length()));
+        pendingSingleLineEdit = false;
+
+        int rangeStart = 0;
+        int rangeEnd = snapshot.length();
+        boolean incremental = singleLineEdit
+            && snapshot.indexOf("/*") < 0
+            && snapshot.indexOf("*/") < 0;
+        if (incremental) {
+            rangeStart = snapshot.lastIndexOf('\n', Math.max(-1, editStart - 1)) + 1;
+            int nextBreak = snapshot.indexOf('\n', editStart);
+            rangeEnd = nextBreak < 0 ? snapshot.length() : nextBreak;
+        }
+        final int tokenStart = rangeStart;
+        final int tokenEnd = rangeEnd;
+        final boolean useIncremental = incremental;
+
         pendingHighlightRunnable = new Runnable() {
             @Override
             public void run() {
@@ -927,28 +1015,25 @@ public class EditorActivity extends Activity {
                         @Override
                         public void run() {
                             final List<SourceSyntaxHighlighter.Token> tokens =
-                                SourceSyntaxHighlighter.tokenize(snapshot, language);
+                                useIncremental
+                                    ? SourceSyntaxHighlighter.tokenizeRange(snapshot, language, tokenStart, tokenEnd)
+                                    : SourceSyntaxHighlighter.tokenize(snapshot, language);
                             if (Thread.currentThread().isInterrupted()
-                                    || generation != highlightGeneration.get()) {
-                                return;
-                            }
+                                    || generation != highlightGeneration.get()) return;
                             runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
                                     if (generation != highlightGeneration.get()
                                             || codeEditor == null
                                             || isFinishing()
-                                            || isDestroyed()) {
-                                        return;
-                                    }
+                                            || isDestroyed()) return;
                                     Editable currentText = codeEditor.getText();
                                     if (!snapshot.contentEquals(currentText)
-                                            || !language.equals(currentLanguage)) {
-                                        return;
-                                    }
+                                            || !language.equals(currentLanguage)) return;
                                     isHighlighting = true;
                                     try {
-                                        applySyntaxHighlighting(currentText, tokens);
+                                        applySyntaxHighlighting(currentText, tokens,
+                                            tokenStart, tokenEnd, useIncremental);
                                     } finally {
                                         isHighlighting = false;
                                     }
@@ -965,12 +1050,13 @@ public class EditorActivity extends Activity {
     }
 
     private void applySyntaxHighlighting(
-        Editable s, List<SourceSyntaxHighlighter.Token> tokens
+        Editable s, List<SourceSyntaxHighlighter.Token> tokens,
+        int rangeStart, int rangeEnd, boolean incremental
     ) {
-        ForegroundColorSpan[] old = s.getSpans(0, s.length(), ForegroundColorSpan.class);
-        for (ForegroundColorSpan span : old) {
-            s.removeSpan(span);
-        }
+        ForegroundColorSpan[] old = incremental && rangeEnd > rangeStart
+            ? s.getSpans(rangeStart, rangeEnd, ForegroundColorSpan.class)
+            : s.getSpans(0, s.length(), ForegroundColorSpan.class);
+        for (ForegroundColorSpan span : old) s.removeSpan(span);
 
         for (SourceSyntaxHighlighter.Token token : tokens) {
             int color;
@@ -981,13 +1067,239 @@ public class EditorActivity extends Activity {
             } else {
                 color = Color.parseColor("#FF7B72");
             }
-            s.setSpan(
-                new ForegroundColorSpan(color),
-                token.start,
-                token.end,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            );
+            if (token.start >= 0 && token.end <= s.length() && token.end > token.start) {
+                s.setSpan(new ForegroundColorSpan(color), token.start, token.end,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
         }
+    }
+
+    private void updateCompletionSuggestions(CharSequence text) {
+        if (completionRow == null || codeEditor == null) return;
+        int cursor = Math.max(0, codeEditor.getSelectionStart());
+        cursor = Math.min(cursor, text.length());
+        int wordStart = cursor;
+        while (wordStart > 0) {
+            char c = text.charAt(wordStart - 1);
+            if (!Character.isLetterOrDigit(c) && c != '_' && c != '$') break;
+            wordStart--;
+        }
+        String prefix = text.subSequence(wordStart, cursor).toString();
+        completionRow.removeAllViews();
+        if (prefix.length() < 2 || prefix.length() > 32) {
+            completionRow.setVisibility(View.GONE);
+            return;
+        }
+
+        int count = 0;
+        for (final String suggestion : completionWordsForLanguage(currentLanguage)) {
+            if (!suggestion.regionMatches(true, 0, prefix, 0, prefix.length())) continue;
+            TextView chip = new TextView(this);
+            chip.setText(suggestion);
+            chip.setTextColor(Color.parseColor("#C9D1D9"));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setPadding(dp(10), dp(5), dp(10), dp(5));
+            chip.setBackground(makeRounded(Color.parseColor("#20364B"), dp(8)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            chip.setLayoutParams(lp);
+            chip.setContentDescription("Insert completion " + suggestion);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    int end = Math.max(0, Math.min(codeEditor.getSelectionStart(), codeEditor.length()));
+                    int start = end;
+                    while (start > 0) {
+                        char c = codeEditor.getText().charAt(start - 1);
+                        if (!Character.isLetterOrDigit(c) && c != '_' && c != '$') break;
+                        start--;
+                    }
+                    codeEditor.getText().replace(start, end, suggestion);
+                    codeEditor.setSelection(Math.min(codeEditor.length(), start + suggestion.length()));
+                }
+            });
+            completionRow.addView(chip);
+            if (++count >= 5) break;
+        }
+        completionRow.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private String[] completionWordsForLanguage(String language) {
+        if ("xml".equalsIgnoreCase(language)) {
+            return new String[] {"LinearLayout", "FrameLayout", "ScrollView", "TextView",
+                "Button", "EditText", "ImageView", "android:layout_width",
+                "android:layout_height", "android:orientation", "android:text",
+                "android:padding", "android:gravity"};
+        }
+        if ("python".equalsIgnoreCase(language)) {
+            return new String[] {"def", "class", "return", "if", "else", "elif",
+                "for", "while", "break", "continue", "import", "from", "as",
+                "try", "except", "finally", "raise", "print", "range", "None",
+                "True", "False", "async", "await"};
+        }
+        if ("kotlin".equalsIgnoreCase(language)) {
+            return new String[] {"fun", "val", "var", "class", "object", "interface",
+                "override", "return", "if", "else", "when", "for", "in",
+                "import", "package", "data", "sealed", "suspend", "println"};
+        }
+        if ("cpp".equalsIgnoreCase(language)) {
+            return new String[] {"#include", "int", "void", "char", "bool", "string",
+                "std", "cout", "cin", "endl", "return", "namespace", "class",
+                "struct", "public", "private", "if", "else", "for", "while"};
+        }
+        return new String[] {"public", "private", "protected", "class", "static",
+            "void", "int", "long", "double", "float", "String", "boolean",
+            "if", "else", "return", "new", "this", "super", "extends",
+            "implements", "interface", "enum", "import", "package", "try",
+            "catch", "finally", "throw", "throws", "final", "var"};
+    }
+
+    private void showFindReplaceDialog() {
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        final EditText findInput = new EditText(this);
+        findInput.setSingleLine(true);
+        findInput.setHint("Find in current file");
+        box.addView(findInput);
+
+        final EditText replaceInput = new EditText(this);
+        replaceInput.setSingleLine(true);
+        replaceInput.setHint("Replace with");
+        box.addView(replaceInput);
+
+        final CheckBox matchCase = new CheckBox(this);
+        matchCase.setText("Match case");
+        matchCase.setTextColor(Color.parseColor("#C9D1D9"));
+        box.addView(matchCase);
+
+        LinearLayout findControls = new LinearLayout(this);
+        findControls.setOrientation(LinearLayout.HORIZONTAL);
+        findControls.setGravity(Gravity.CENTER);
+        Button previous = new Button(this);
+        previous.setText("Previous");
+        Button next = new Button(this);
+        next.setText("Next");
+        findControls.addView(previous, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        findControls.addView(next, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(findControls);
+
+        LinearLayout replaceControls = new LinearLayout(this);
+        replaceControls.setOrientation(LinearLayout.HORIZONTAL);
+        Button replace = new Button(this);
+        replace.setText("Replace");
+        Button replaceAll = new Button(this);
+        replaceAll.setText("Replace all");
+        replaceControls.addView(replace, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        replaceControls.addView(replaceAll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(replaceControls);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Find / Replace")
+            .setView(box)
+            .setNegativeButton("Close", null)
+            .create();
+        previous.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                findInEditor(findInput.getText().toString(), true, matchCase.isChecked());
+            }
+        });
+        next.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                findInEditor(findInput.getText().toString(), false, matchCase.isChecked());
+            }
+        });
+        replace.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String query = findInput.getText().toString();
+                if (query.isEmpty()) return;
+                int start = codeEditor.getSelectionStart();
+                int end = codeEditor.getSelectionEnd();
+                boolean caseSensitive = matchCase.isChecked();
+                if (start >= 0 && end > start && end - start == query.length()
+                        && regionMatches(codeEditor.getText(), start, query, caseSensitive)) {
+                    String replacement = replaceInput.getText().toString();
+                    codeEditor.getText().replace(start, end, replacement);
+                    codeEditor.setSelection(Math.min(codeEditor.length(), start + replacement.length()));
+                }
+                findInEditor(query, false, caseSensitive);
+            }
+        });
+        replaceAll.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String query = findInput.getText().toString();
+                if (query.isEmpty()) return;
+                String source = codeEditor.getText().toString();
+                String replacement = replaceInput.getText().toString();
+                StringBuilder result = new StringBuilder(source.length());
+                int replacements = 0;
+                int index = 0;
+                while (index < source.length()) {
+                    if (index + query.length() <= source.length()
+                            && regionMatches(source, index, query, matchCase.isChecked())) {
+                        result.append(replacement);
+                        index += query.length();
+                        replacements++;
+                    } else {
+                        result.append(source.charAt(index++));
+                    }
+                }
+                codeEditor.setText(result.toString());
+                codeEditor.setSelection(0);
+                Toast.makeText(EditorActivity.this, "Replaced " + replacements + " occurrence(s).",
+                    Toast.LENGTH_SHORT).show();
+            }
+        });
+        dialog.show();
+        findInput.requestFocus();
+    }
+
+    private boolean findInEditor(String query, boolean backwards, boolean caseSensitive) {
+        if (query == null || query.isEmpty() || codeEditor == null) return false;
+        CharSequence source = codeEditor.getText();
+        int length = source.length();
+        int found = -1;
+        if (backwards) {
+            int cursor = codeEditor.getSelectionStart();
+            if (cursor < 0) cursor = length;
+            for (int i = Math.min(cursor - 1, length - query.length()); i >= 0; i--) {
+                if (regionMatches(source, i, query, caseSensitive)) { found = i; break; }
+            }
+            if (found < 0) {
+                for (int i = length - query.length(); i >= 0; i--) {
+                    if (regionMatches(source, i, query, caseSensitive)) { found = i; break; }
+                }
+            }
+        } else {
+            int cursor = codeEditor.getSelectionEnd();
+            if (cursor < 0) cursor = 0;
+            for (int i = Math.min(cursor, length - query.length()); i <= length - query.length(); i++) {
+                if (regionMatches(source, i, query, caseSensitive)) { found = i; break; }
+            }
+            if (found < 0) {
+                for (int i = 0; i < Math.min(cursor, length - query.length() + 1); i++) {
+                    if (regionMatches(source, i, query, caseSensitive)) { found = i; break; }
+                }
+            }
+        }
+        if (found < 0) {
+            Toast.makeText(this, "No match found.", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        codeEditor.requestFocus();
+        codeEditor.setSelection(found, found + query.length());
+        return true;
+    }
+
+    private boolean regionMatches(CharSequence source, int start, String query, boolean caseSensitive) {
+        if (start < 0 || start + query.length() > source.length()) return false;
+        for (int i = 0; i < query.length(); i++) {
+            char a = source.charAt(start + i);
+            char b = query.charAt(i);
+            if (caseSensitive ? a != b : Character.toLowerCase(a) != Character.toLowerCase(b)) return false;
+        }
+        return true;
     }
 
     private GradientDrawable makeRounded(int color, int radius) {
