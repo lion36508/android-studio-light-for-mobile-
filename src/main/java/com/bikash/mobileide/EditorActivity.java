@@ -796,24 +796,11 @@ public class EditorActivity extends Activity {
     }
 
     private boolean isEditorFile(String name) {
-        String lower = name.toLowerCase();
-        return lower.endsWith(".java") || lower.endsWith(".kt") ||
-            lower.endsWith(".py") || lower.endsWith(".cpp") ||
-            lower.endsWith(".c") || lower.endsWith(".h") ||
-            lower.endsWith(".xml") || lower.endsWith(".json") ||
-            lower.endsWith(".sh") || lower.endsWith(".gradle") ||
-            lower.endsWith(".txt") || lower.endsWith(".md");
+        return LanguageSupport.isEditableFile(name);
     }
 
     private String languageForFile(String fileName) {
-        String lower = fileName.toLowerCase();
-        if (lower.endsWith(".kt")) return "kotlin";
-        if (lower.endsWith(".py")) return "python";
-        if (lower.endsWith(".cpp") || lower.endsWith(".c") || lower.endsWith(".h")) return "cpp";
-        if (lower.endsWith(".sh")) return "shell";
-        if (lower.endsWith(".xml")) return "xml";
-        if (lower.endsWith(".json")) return "json";
-        return "java";
+        return LanguageSupport.languageForFile(fileName);
     }
 
     private void runCurrentCode() {
