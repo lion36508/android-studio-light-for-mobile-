@@ -139,6 +139,44 @@ public class EngineCore {
         }
     }
 
+    /**
+     * Copies a packaged binary/text asset into app-private workspace storage
+     * using AtomicFile, retaining the previous file if extraction fails.
+     */
+    public static synchronized boolean copyBundledAsset(
+        Context context, String assetPath, String workspaceRelativePath
+    ) {
+        if (context == null || assetPath == null || assetPath.trim().isEmpty()) return false;
+        FileOutputStream output = null;
+        AtomicFile atomicFile = null;
+        InputStream input = null;
+        try {
+            File destination = workspaceFile(context, workspaceRelativePath);
+            atomicFile = new AtomicFile(destination);
+            input = context.getAssets().open(assetPath);
+            output = atomicFile.startWrite();
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (count > 0) output.write(buffer, 0, count);
+            }
+            output.flush();
+            output.getFD().sync();
+            atomicFile.finishWrite(output);
+            output = null;
+            return true;
+        } catch (Exception error) {
+            if (atomicFile != null && output != null) {
+                try { atomicFile.failWrite(output); } catch (Exception ignored) {}
+            }
+            return false;
+        } finally {
+            if (input != null) {
+                try { input.close(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
     public static synchronized boolean saveFile(Context context, String fileName, String content) {
         if (content == null) return false;
         FileOutputStream output = null;
