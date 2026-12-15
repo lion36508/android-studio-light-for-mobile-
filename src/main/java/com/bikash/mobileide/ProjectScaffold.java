@@ -267,24 +267,6 @@ public final class ProjectScaffold {
                     return null;
                 }
             }
-            return mainPath;
-        } catch (RuntimeException error) {
-            EngineCore.deleteWorkspaceTree(context, root);
-            return null;
-        }
-    }
-
-    private static String persistGeneratedProject(
-        Context context, String root, String mainPath, String[][] generatedFiles
-    ) {
-        if (EngineCore.workspaceEntryExists(context, root)) return null;
-        try {
-            for (String[] generatedFile : generatedFiles) {
-                if (!EngineCore.saveFile(context, generatedFile[0], generatedFile[1])) {
-                    EngineCore.deleteWorkspaceTree(context, root);
-                    return null;
-                }
-            }
             String[][] wrapperAssets = {
                 {"templates/gradle-wrapper/gradle-wrapper.jar", root + "gradle/wrapper/gradle-wrapper.jar"},
                 {"templates/gradle-wrapper/gradlew", root + "gradlew"},
@@ -301,6 +283,21 @@ public final class ProjectScaffold {
             if (!launcher.setExecutable(true, true)) {
                 EngineCore.deleteWorkspaceTree(context, root);
                 return null;
+            }
+            String[][] wrapperMetadata = {
+                {root + ".gitignore", ".gradle/\nbuild/\n**/build/\nlocal.properties\n*.iml\n.idea/\n"},
+                {root + "gradle/wrapper/gradle-wrapper.properties",
+                    "distributionBase=GRADLE_USER_HOME\n" +
+                    "distributionPath=wrapper/dists\n" +
+                    "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\n" +
+                    "networkTimeout=30000\nvalidateDistributionUrl=true\n" +
+                    "zipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n"}
+            };
+            for (String[] metadata : wrapperMetadata) {
+                if (!EngineCore.saveFile(context, metadata[0], metadata[1])) {
+                    EngineCore.deleteWorkspaceTree(context, root);
+                    return null;
+                }
             }
             return mainPath;
         } catch (RuntimeException error) {
