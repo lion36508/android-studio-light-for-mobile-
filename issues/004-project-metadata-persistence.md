@@ -1,5 +1,7 @@
 # [P1] Persist user-created project metadata across app restarts
 
+> **Status:** Resolved: MainActivity loads and saves project metadata in app-private SharedPreferences JSON; create/remove operations persist the catalog. This document is retained as a historical defect report.
+
 ## Summary
 
 Projects created from the dashboard are added to the in-memory `projectList`, but the list is reset to four hard-coded demo projects during every `MainActivity.onCreate()`. The project source file may remain in the workspace, but its dashboard project entry and metadata are not restored.

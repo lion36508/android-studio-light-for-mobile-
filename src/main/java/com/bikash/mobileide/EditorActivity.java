@@ -17,6 +17,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -384,7 +385,7 @@ public class EditorActivity extends Activity {
         closeConsoleBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                consoleContainer.setVisibility(View.GONE);
+                hideConsoleWithAnimation();
             }
         });
         consoleHeader.addView(closeConsoleBtn);
@@ -707,7 +708,7 @@ public class EditorActivity extends Activity {
         runInProgress = true;
         runButton.setEnabled(false);
         runButton.setText("SAVING…");
-        consoleContainer.setVisibility(View.VISIBLE);
+        showConsoleWithAnimation();
         consoleOutputTv.setText("Execution is disabled until an isolated sandbox is available. Saving source only...");
 
         final long requestGeneration = runGeneration.incrementAndGet();
@@ -770,7 +771,7 @@ public class EditorActivity extends Activity {
             return;
         }
         isDirty = false;
-        consoleContainer.setVisibility(View.VISIBLE);
+        showConsoleWithAnimation();
         consoleOutputTv.setText("Checking the on-device Android build toolchain...");
         final String status = EngineCore.buildToolStatus(this);
         consoleOutputTv.setText(status);
@@ -850,6 +851,40 @@ public class EditorActivity extends Activity {
             saveCurrentFile(false);
         }
         super.onPause();
+    }
+
+    private void showConsoleWithAnimation() {
+        if (consoleContainer == null) return;
+        consoleContainer.animate().cancel();
+        boolean wasHidden = consoleContainer.getVisibility() != View.VISIBLE;
+        consoleContainer.setVisibility(View.VISIBLE);
+        if (wasHidden) {
+            consoleContainer.setAlpha(0f);
+            consoleContainer.setTranslationY(dp(14));
+        }
+        consoleContainer.animate().alpha(1f).translationY(0f)
+            .setDuration(220L)
+            .setInterpolator(new DecelerateInterpolator())
+            .start();
+    }
+
+    private void hideConsoleWithAnimation() {
+        if (consoleContainer == null || consoleContainer.getVisibility() != View.VISIBLE) return;
+        consoleContainer.animate().cancel();
+        consoleContainer.animate().alpha(0f).translationY(dp(10))
+            .setDuration(160L)
+            .setInterpolator(new DecelerateInterpolator())
+            .withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    if (consoleContainer != null) {
+                        consoleContainer.setVisibility(View.GONE);
+                        consoleContainer.setAlpha(1f);
+                        consoleContainer.setTranslationY(0f);
+                    }
+                }
+            })
+            .start();
     }
 
     private void updateLineNumbers() {

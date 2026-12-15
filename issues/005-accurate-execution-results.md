@@ -1,5 +1,7 @@
 # [P1] Report real save, exit, and execution status instead of unconditional success
 
+> **Status:** Resolved: EngineCore uses a structured fail-closed ExecutionResult, checks saves, and does not claim that source ran when the sandbox is unavailable. This document is retained as a historical defect report.
+
 ## Summary
 
 The execution pipeline can report “Process finished with exit code 0” even when saving failed or the interpreted/compiled program encountered an error. This makes the terminal output unreliable.

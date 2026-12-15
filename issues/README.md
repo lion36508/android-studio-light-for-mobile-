@@ -1,37 +1,28 @@
 # OxDroid Studio — Engineering Issue Documents
 
-This folder contains implementation-ready bug reports based on a read-only review of the current `main` branch.
+This folder preserves source-level defect reports from an earlier review. Their status below was checked against the current implementation on 2026-12-15; the reports are historical records, not a claim that every defect is still open.
 
-## Scope and evidence
+## Current status
 
-Reviewed source files:
+| ID | Status | Document | Resolution / remaining work |
+|---|---|---|---|
+| 001 | Resolved | [Process timeout and output deadlock](001-process-timeout-and-output-deadlock.md) | `CommandRunner` drains stdout/stderr concurrently, enforces a monotonic deadline, bounds captured output and handles cancellation. |
+| 002 | Resolved | [Safe, complete file I/O](002-safe-complete-file-io.md) | `EngineCore` uses `AtomicFile`, reads until EOF, distinguishes missing files from read failures and blocks run after a failed save. |
+| 003 | Resolved in this change | [Rootfs extraction and recovery](003-rootfs-extraction-atomic-recovery.md) | Extraction is staged, bounded, path-validated, verified before promotion and reports initialization failures; Linux commands fail closed when the rootfs is invalid. |
+| 004 | Resolved | [Project metadata persistence](004-project-metadata-persistence.md) | `MainActivity` loads and saves the project catalog through app-private SharedPreferences JSON. |
+| 005 | Resolved | [Accurate execution results](005-accurate-execution-results.md) | `EngineCore.ExecutionResult` reports unavailable/saved/failed states without inventing successful execution or exit code 0. |
+
+## Scope and verification
+
+The review covers:
 - `src/main/java/com/bikash/mobileide/OxLinuxEngine.java`
+- `src/main/java/com/bikash/mobileide/CommandRunner.java`
 - `src/main/java/com/bikash/mobileide/EngineCore.java`
 - `src/main/java/com/bikash/mobileide/MainActivity.java`
 - `src/main/java/com/bikash/mobileide/EditorActivity.java`
 
-These documents describe source-level defects and proposed fixes. They are not claims that a runtime/device reproduction has already been completed. Each issue includes reproduction guidance and acceptance tests.
+Regression checks are maintained under `tests/`. CI is responsible for compiling the Android sources and running the test suite; this status page does not claim that emulator/device validation has already been completed for the latest patch.
 
-## Issue documents
+## Separate product work
 
-| Priority | Document | Problem |
-|---|---|---|
-| P1 | [001-process-timeout-and-output-deadlock.md](001-process-timeout-and-output-deadlock.md) | Process output is read before timeout is enforced; commands can hang indefinitely |
-| P1 | [002-safe-complete-file-io.md](002-safe-complete-file-io.md) | File reads can be partial; file writes are not atomic; save failures are hidden by execution |
-| P1 | [003-rootfs-extraction-atomic-recovery.md](003-rootfs-extraction-atomic-recovery.md) | Rootfs extraction failures are swallowed and partial extraction can be mistaken for a valid install |
-| P1 | [004-project-metadata-persistence.md](004-project-metadata-persistence.md) | User-created project entries exist only in memory and disappear from the dashboard after process restart |
-| P1 | [005-accurate-execution-results.md](005-accurate-execution-results.md) | Execution reports success/exit code 0 even when the command or program fails |
-
-## Relationship to existing GitHub issues
-
-The repository already has open issues covering a real build backend (#2), editor intelligence (#3), visual layout design (#4), low-memory compilation (#5), and Logcat (#6). The documents here focus on additional source-level reliability defects and should be cross-linked to those issues where relevant rather than duplicating their feature requests.
-
-## Recommended implementation order
-
-1. Fix process lifecycle and output draining (001).
-2. Fix file I/O and propagate save failures (002).
-3. Make rootfs extraction verifiable and recoverable (003).
-4. Persist project metadata (004).
-5. Return truthful execution results (005).
-
-No application source code is changed by adding these documentation files.
+The repository's broader open feature requests for a real Android build backend, editor intelligence, low-memory compilation and Logcat are not resolved by these reliability fixes. A visible control or starter screen is not evidence that those capabilities are implemented.

@@ -17,6 +17,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -353,19 +354,18 @@ public class MainActivity extends Activity {
         bannerCopy.addView(bannerSubtitle);
         bannerCopy.addView(bannerAction);
         bannerWrapper.addView(bannerCopy);
-        bannerWrapper.setContentDescription("Continue coding in " + projectList.get(0).name);
+        bannerWrapper.setContentDescription(projectList.isEmpty()
+            ? "Create your first project in OxDroid Studio"
+            : "Continue coding in " + projectList.get(0).name);
         addTouchEffect(bannerWrapper);
         bannerWrapper.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (projectList.isEmpty()) {
-                    showNewProjectDialog();
-                } else {
-                    openEditorWithProject(projectList.get(0));
-                }
+                openFirstProjectOrCreate();
             }
         });
         content.addView(bannerWrapper);
+        animateContentIn(bannerWrapper, 20L);
 
         // 3. QUICK ACTIONS — TWO-COLUMN GRID FOR NARROW PHONE SCREENS
         LinearLayout actionsGrid = new LinearLayout(this);
@@ -427,7 +427,10 @@ public class MainActivity extends Activity {
         ));
         actionsGrid.addView(secondaryActionsRow);
         content.addView(actionsGrid);
-        content.addView(buildBuildStatusCard());
+        animateContentIn(actionsGrid, 75L);
+        View buildStatusCard = buildBuildStatusCard();
+        content.addView(buildStatusCard);
+        animateContentIn(buildStatusCard, 120L);
 
         // 4. RECENT PROJECTS HEADER (Recent Projects + See All >)
         LinearLayout recentHeader = new LinearLayout(this);
@@ -501,7 +504,7 @@ public class MainActivity extends Activity {
         bottomNav.addView(buildNavTab("</>", "Editor", false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openEditorWithProject(projectList.get(0));
+                openFirstProjectOrCreate();
             }
         }));
         bottomNav.addView(buildNavTab("⚙", "Settings", false, new View.OnClickListener() {
@@ -762,6 +765,7 @@ public class MainActivity extends Activity {
             });
 
             projectsContainer.addView(card);
+            animateContentIn(card, Math.min(shown, 4) * 35L);
             shown++;
         }
 
@@ -886,8 +890,8 @@ public class MainActivity extends Activity {
         final String[] langs = {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
-            "🐍 Python 3 (Native Script)",
-            "⚡ C++ (ARM64 Native Binary)"
+            "🐍 Python 3 Source File (runtime not integrated)",
+            "⚡ C++ Source File (compiler not integrated)"
         };
 
         new AlertDialog.Builder(this)
@@ -915,11 +919,11 @@ public class MainActivity extends Activity {
                             Color.parseColor("#E53935"), "java", fileStem + ".java",
                             "// Video App Starter\n// Use the generated Android project tree and connect your authorized backend API.\n");
                     } else if (which == 2) {
-                        newItem = new ProjectItem(rawName, "Python 3 • Native Script", "Just now", "🐍",
+                        newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
                     } else {
-                        newItem = new ProjectItem(rawName, "C++ • Native Project", "Just now", "⚡",
+                        newItem = new ProjectItem(rawName, "C++ • Source Only", "Just now", "⚡",
                             Color.parseColor("#8957E5"), "cpp", fileStem + ".cpp",
                             "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << \"⚡ C++ Project " + ProjectName.javaStringContent(rawName) + " Running!\" << endl;\n    return 0;\n}");
                     }
@@ -1041,7 +1045,7 @@ public class MainActivity extends Activity {
                             Color.parseColor("#D29922"), "python", "sample_calc.py",
                             "# Python Smart Calculator Sample\na = 120\nb = 45\ntotal = a + b\nmult = a * 2\nprint('🐍 Python Native Calculator')\nprint('Addition (120 + 45):', total)\nprint('Multiply (120 * 2):', mult)\nfor i in range(4):\n    print('Iteration count:', i)");
                     } else if (which == 1) {
-                        sample = new ProjectItem("CppBenchmark", "C++ • Sample", "Template", "⚡",
+                        sample = new ProjectItem("CppBenchmark", "C++ • Source sample", "Template", "⚡",
                             Color.parseColor("#8957E5"), "cpp", "benchmark.cpp",
                             "#include <iostream>\nusing namespace std;\n\nint main() {\n    int cores = 8;\n    int score = cores * 950;\n    cout << \"⚡ ARM64 C++ Benchmark Started\" << endl;\n    cout << \"🏆 Multi-Core Score: \" << score << \" pts\" << endl;\n    return 0;\n}");
                     } else if (which == 2) {
@@ -1124,7 +1128,7 @@ public class MainActivity extends Activity {
     private void showDrawerMenu() {
         String[] items = {
             "🧰 Runtime & Build Toolchain Status",
-            "🖥️ Open Interactive Linux Shell Terminal",
+            "📝 Open Shell Script Editor (execution disabled)",
             "🛡️ Ironclad Open-Source Guarantee",
             "⚙️ IDE Settings & Preferences"
         };
@@ -1143,9 +1147,9 @@ public class MainActivity extends Activity {
                             .setPositiveButton("Awesome", null)
                             .show();
                     } else if (which == 1) {
-                        ProjectItem term = new ProjectItem("LinuxTerminal", "Bash • Native Shell", "Live", "🖥️",
-                            Color.parseColor("#196C3E"), "shell", "terminal.sh",
-                            "echo '=== [ OxDroid 10MB Linux Engine Active ] ==='\nuname -a\necho ' Core: ARM64 RootFS + Toybox Ready'\nls -la");
+                        ProjectItem term = new ProjectItem("ShellScript", "Shell • Source editor", "Workspace", "⌘",
+                            Color.parseColor("#196C3E"), "shell", "shell-script.sh",
+                            "echo '=== OxDroid Shell Script Workspace ==='\necho 'Source editing is available; command execution is disabled until an isolated sandbox is verified.'");
                         openEditorWithProject(term);
                     } else if (which == 2) {
                         new AlertDialog.Builder(MainActivity.this)
@@ -1240,14 +1244,43 @@ public class MainActivity extends Activity {
         view.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    v.setAlpha(0.7f);
-                } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    v.setAlpha(1.0f);
+                int action = event.getAction();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    v.animate().cancel();
+                    v.animate().alpha(0.84f).scaleX(0.985f).scaleY(0.985f)
+                        .setDuration(90L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    v.animate().cancel();
+                    v.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                        .setDuration(170L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
                 }
                 return false;
             }
         });
+    }
+
+    private void animateContentIn(View view, long delayMillis) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.setTranslationY(dp(12));
+        view.animate().alpha(1f).translationY(0f)
+            .setStartDelay(delayMillis)
+            .setDuration(280L)
+            .setInterpolator(new DecelerateInterpolator())
+            .start();
+    }
+
+    private void openFirstProjectOrCreate() {
+        if (projectList.isEmpty()) {
+            showNewProjectDialog();
+            return;
+        }
+        openEditorWithProject(projectList.get(0));
     }
 
     private int dp(int val) {
