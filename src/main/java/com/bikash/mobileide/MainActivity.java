@@ -975,6 +975,35 @@ public class MainActivity extends Activity {
 
     // DIALOG 2: OPEN PROJECT / STORAGE EXPLORER
     private void showOpenProjectDialog() {
+        if (projectList.isEmpty()) {
+            try {
+                if (!hasWorkspaceSourceFiles("", 0)) {
+                    new AlertDialog.Builder(this)
+                        .setTitle("Workspace is empty")
+                        .setMessage("Create your first Android project, open a sample, or browse workspace folders.")
+                        .setPositiveButton("Create project", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface dialog, int which) {
+                                showNewProjectDialog();
+                            }
+                        })
+                        .setNeutralButton("Browse folders", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface dialog, int which) {
+                                showWorkspaceBrowser("");
+                            }
+                        })
+                        .setNegativeButton("Samples", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface dialog, int which) {
+                                showSamplesDialog();
+                            }
+                        })
+                        .show();
+                    return;
+                }
+            } catch (Exception error) {
+                Toast.makeText(this, "Unable to inspect workspace: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+
         final List<String> labels = new ArrayList<String>();
         labels.add("Browse workspace folders…");
         for (ProjectItem item : projectList) {
@@ -1002,6 +1031,16 @@ public class MainActivity extends Activity {
     }
 
     /** Folder-first workspace browser with canonical-path and depth checks. */
+    /** Checks the current workspace lazily; does not follow links or scan generated output. */
+    private boolean hasWorkspaceSourceFiles(String relativeDirectory, int depth) throws java.io.IOException {
+        if (depth > 24) return false;
+        for (WorkspaceTree.Node node : WorkspaceTree.listChildren(this, relativeDirectory)) {
+            if (!node.isDirectory()) return true;
+            if (hasWorkspaceSourceFiles(node.relativePath, depth + 1)) return true;
+        }
+        return false;
+    }
+
     /** Folder-first browser backed by the shared, bounded workspace tree model. */
     private void showWorkspaceBrowser(final String relativeDirectory) {
         final List<WorkspaceTree.Node> nodes;
