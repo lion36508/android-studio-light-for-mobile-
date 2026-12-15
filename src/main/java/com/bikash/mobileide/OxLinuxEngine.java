@@ -273,6 +273,12 @@ public class OxLinuxEngine {
     }
 
     public CommandRunner.Result execResult(String cmd, long timeoutMillis, int maxOutputChars) {
+        if (!isReady()) {
+            String detail = initializationError == null
+                ? "Linux rootfs is not installed or did not pass validation."
+                : initializationError;
+            return CommandRunner.failure(detail);
+        }
         ProcessBuilder builder = new ProcessBuilder(
             "/system/bin/sh", "-c", cmd == null ? "" : cmd
         );
