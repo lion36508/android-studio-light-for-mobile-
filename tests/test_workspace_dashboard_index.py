@@ -1,4 +1,4 @@
-"""Regression checks for workspace indexing, empty state, and search."""
+"""Regression checks for workspace indexing, empty state, and folder navigation."""
 
 import pathlib
 import unittest
@@ -43,14 +43,24 @@ class WorkspaceDashboardIndexTests(unittest.TestCase):
         self.assertIn('".gradle".equals(name)', self.source)
         self.assertIn('"build".equals(name)', self.source)
 
-    def test_open_project_dialog_lists_nested_files_not_directories(self):
+    def test_open_project_offers_catalog_and_folder_browser(self):
         method = self.source.split("private void showOpenProjectDialog()", 1)[1].split(
+            "private void showWorkspaceBrowser", 1
+        )[0]
+        self.assertIn("Browse workspace folders", method)
+        self.assertIn("showWorkspaceBrowser(\"\")", method)
+        self.assertIn("projectList.get(which - 1)", method)
+        self.assertIn("Create new project", method)
+
+    def test_folder_browser_navigates_directories_and_opens_only_files(self):
+        method = self.source.split("private void showWorkspaceBrowser", 1)[1].split(
             "// DIALOG 3: GIT CLONE", 1
         )[0]
-        self.assertIn("collectWorkspaceSourceFiles(root, root, workspaceFiles, 0)", method)
-        self.assertNotIn("File[] files = ws.listFiles()", method)
-        self.assertIn('setTitle("Open project or workspace file")', method)
-        self.assertIn("openEditorWithProject(choices.get(which))", method)
+        self.assertIn('canonical.isDirectory()', method)
+        self.assertIn('canonical.isFile() && isWorkspaceSourceFile(name)', method)
+        self.assertIn('showWorkspaceBrowser(selected)', method)
+        self.assertIn('showWorkspaceBrowser(slash < 0 ? "" : relativeDirectory.substring(0, slash))', method)
+        self.assertIn('canonical.getPath().startsWith(root.getPath() + File.separator)', method)
 
     def test_empty_workspace_has_real_empty_state_and_safe_actions(self):
         self.assertIn("No projects yet. Create a project or open a starter from Samples.", self.source)
@@ -58,15 +68,30 @@ class WorkspaceDashboardIndexTests(unittest.TestCase):
         self.assertIn('setPositiveButton("Create project"', self.source)
         self.assertIn('setNegativeButton("Samples"', self.source)
 
-    def test_removing_a_catalog_item_never_deletes_its_workspace_file(self):
-        self.assertIn("if (!projectList.contains(item))", self.source)
-        self.assertIn("projectList.remove(item)", self.source)
-        self.assertIn("Workspace files were kept.", self.source)
-        self.assertNotIn("deleteWorkspaceTree", self.source)
+    def test_dashboard_removal_and_workspace_deletion_are_separate(self):
+        self.assertIn("Remove from Dashboard", self.source)
+        self.assertIn("Delete workspace files", self.source)
+        menu = self.source.split("private void showProjectItemMenu(", 1)[1].split(
+            "// DRAWER MENU", 1
+        )[0]
+        self.assertIn("projectList.remove(item)", menu)
+        self.assertIn("EngineCore.deleteWorkspaceTree", menu)
+        self.assertIn('setTitle("Delete workspace data?")', menu)
+        remove_block = menu.split("} else if (which == 2) {", 1)[1].split(
+            "} else if (which == 3) {", 1
+        )[0]
+        self.assertNotIn("deleteWorkspaceTree", remove_block)
+        self.assertIn("saveProjectCatalog()", remove_block)
 
-    def test_empty_catalog_does_not_break_dashboard_hero_action(self):
+    def test_workspace_tree_delete_stays_inside_private_workspace(self):
+        engine = (ROOT / "src/main/java/com/bikash/mobileide/EngineCore.java").read_text(encoding="utf-8")
+        self.assertIn("public static synchronized boolean deleteWorkspaceTree", engine)
+        self.assertIn("Refusing to delete a path outside", engine)
+        self.assertIn("Do not traverse symbolic links", engine)
+
+    def test_empty_catalog_does_not_break_dashboard_hero_or_editor_action(self):
+        self.assertIn("openFirstProjectOrCreate()", self.source)
         self.assertIn("if (projectList.isEmpty())", self.source)
-        self.assertIn("showNewProjectDialog()", self.source)
 
 
 if __name__ == "__main__":
