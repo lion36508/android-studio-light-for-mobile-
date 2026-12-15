@@ -1,5 +1,7 @@
 # [P1] Enforce process timeouts while continuously draining output
 
+> **Status:** Resolved: the shared CommandRunner drains both streams concurrently, enforces bounded execution time and output, and handles cancellation. This document is retained as a historical defect report.
+
 ## Summary
 
 Commands launched by `OxLinuxEngine.exec()` can run longer than the intended 60-second limit, and can hang indefinitely when the child process writes enough output to fill its pipe.
