@@ -94,23 +94,33 @@ public class MainActivity extends Activity {
         try {
             JSONArray catalog = new JSONArray(saved);
             projectList.clear();
+            boolean removedStaleEntries = false;
             for (int i = 0; i < catalog.length(); i++) {
                 JSONObject item = catalog.optJSONObject(i);
                 if (item == null) continue;
                 String name = item.optString("name", "").trim();
                 String fileName = item.optString("fileName", "").trim();
-                if (name.isEmpty() || fileName.isEmpty()) continue;
+                if (name.isEmpty() || fileName.isEmpty()) {
+                    removedStaleEntries = true;
+                    continue;
+                }
+                // Migrate legacy demo cards that pointed at files never written to disk.
+                if (!EngineCore.workspaceEntryExists(this, fileName)) {
+                    removedStaleEntries = true;
+                    continue;
+                }
                 projectList.add(new ProjectItem(
                     name,
                     item.optString("subtitle", ""),
                     item.optString("date", ""),
                     item.optString("icon", "📁"),
                     item.optInt("badgeColor", Color.GRAY),
-                    item.optString("lang", "java"),
+                    LanguageSupportRegistry.languageIdForFile(fileName),
                     fileName,
                     item.optString("starterCode", "")
                 ));
             }
+            if (removedStaleEntries) saveProjectCatalog();
             return true;
         } catch (JSONException error) {
             Log.e("OxDroid", "Saved project catalog is invalid; restoring defaults", error);
