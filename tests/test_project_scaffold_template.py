@@ -34,7 +34,7 @@ class ProjectScaffoldTemplateTests(unittest.TestCase):
         self.assertIn('setExecutable(true, true)', self.source)
         properties = (ROOT / "assets/templates/gradle-wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
         self.assertIn("gradle-8.11.1-bin.zip", properties)
-        self.assertTrue((ROOT / "assets/templates/gradle-wrapper/gradle-wrapper.jar").read_bytes().startswith(b"PK\\x03\\x04"))
+        self.assertTrue((ROOT / "assets/templates/gradle-wrapper/gradle-wrapper.jar").read_bytes().startswith(b"PK\x03\x04"))
 
     def test_native_cpp_template_generates_ndk_and_cmake_project(self):
         self.assertIn("createCpp(Context context, String rawName)", self.source)
