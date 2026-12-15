@@ -806,14 +806,7 @@ public class EditorActivity extends Activity {
     }
 
     private String languageForFile(String fileName) {
-        String lower = fileName.toLowerCase();
-        if (lower.endsWith(".kt")) return "kotlin";
-        if (lower.endsWith(".py")) return "python";
-        if (lower.endsWith(".cpp") || lower.endsWith(".c") || lower.endsWith(".h")) return "cpp";
-        if (lower.endsWith(".sh")) return "shell";
-        if (lower.endsWith(".xml")) return "xml";
-        if (lower.endsWith(".json")) return "json";
-        return "java";
+        return LanguageSupportRegistry.languageIdForFile(fileName);
     }
 
     private void runCurrentCode() {

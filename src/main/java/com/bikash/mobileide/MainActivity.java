@@ -78,48 +78,13 @@ public class MainActivity extends Activity {
         setContentView(buildOriginalUI());
     }
 
+    /**
+     * Older builds seeded demo cards that looked like real projects even though
+     * their source files were not generated. New installs start with a truthful,
+     * empty catalog; users create or import actual workspace projects.
+     */
     private void initDefaultProjects() {
         projectList.clear();
-        projectList.add(new ProjectItem(
-            "Androidify",
-            "Kotlin • Jetpack Compose",
-            "Today",
-            "🤖",
-            Color.parseColor("#2EA043"),
-            "kotlin",
-            "Androidify.kt",
-            "// Androidify - Kotlin Jetpack Compose\npackage com.bikash.androidify\n\nfun main() {\n    val appName = \"Androidify Compose\"\n    val version = 2\n    println(\"🚀 Launching \" + appName)\n    println(\"✨ Compose UI Engine v\" + version + \" Ready!\")\n}"
-        ));
-        projectList.add(new ProjectItem(
-            "ZenBuild",
-            "C++ • Native Project",
-            "Yesterday",
-            "⚙️",
-            Color.parseColor("#8957E5"),
-            "cpp",
-            "ZenBuild.cpp",
-            "// ZenBuild - Native C++ ARM64 Engine\n#include <iostream>\nusing namespace std;\n\nint main() {\n    int threads = 8;\n    int speed = threads * 125;\n    cout << \"⚡ ZenBuild C++ Native Engine\" << endl;\n    cout << \"🔥 Compiling Speed: \" << speed << \" MB/s\" << endl;\n    return 0;\n}"
-        ));
-        projectList.add(new ProjectItem(
-            "MyApp",
-            "Java • Android SDK",
-            "2 days ago",
-            "📱",
-            Color.parseColor("#00ACC1"),
-            "java",
-            "MainActivity.java",
-            "// MyApp - Native Android SDK Project\npackage com.bikash.myapp;\n\npublic class MainActivity {\n    public static void main(String[] args) {\n        String status = \"OxDroid Java SDK Active!\";\n        int apiLevel = 34;\n        System.out.println(\"📱 \" + status);\n        System.out.println(\"🛠️ Target Android API: \" + apiLevel);\n    }\n}"
-        ));
-        projectList.add(new ProjectItem(
-            "PyCore AI",
-            "Python 3 • Offline Script",
-            "Today",
-            "🐍",
-            Color.parseColor("#D29922"),
-            "python",
-            "pycore_ai.py",
-            "# PyCore AI - Native Python 3 Engine\nmodel = 'OxDroid-Mini-v1'\nprint('🐍 Python 3 Offline Engine Connected!')\nprint('🤖 Running AI Model:', model)\nfor step in range(3):\n    print('⚡ Training Epoch:', step)\nprint('✅ Model Ready on Android!')"
-        ));
         saveProjectCatalog();
     }
 
@@ -129,23 +94,35 @@ public class MainActivity extends Activity {
         try {
             JSONArray catalog = new JSONArray(saved);
             projectList.clear();
+            boolean removedStaleEntries = false;
             for (int i = 0; i < catalog.length(); i++) {
                 JSONObject item = catalog.optJSONObject(i);
                 if (item == null) continue;
                 String name = item.optString("name", "").trim();
                 String fileName = item.optString("fileName", "").trim();
-                if (name.isEmpty() || fileName.isEmpty()) continue;
+                if (name.isEmpty() || fileName.isEmpty()) {
+                    removedStaleEntries = true;
+                    continue;
+                }
+                // Migrate legacy demo cards that pointed at files never written to disk.
+                if (!EngineCore.workspaceEntryExists(this, fileName)) {
+                    removedStaleEntries = true;
+                    continue;
+                }
+                String savedLanguage = item.optString("lang", LanguageSupportRegistry.languageIdForFile(fileName));
+                String detectedLanguage = LanguageSupportRegistry.languageIdForFile(fileName);
                 projectList.add(new ProjectItem(
                     name,
                     item.optString("subtitle", ""),
                     item.optString("date", ""),
                     item.optString("icon", "📁"),
                     item.optInt("badgeColor", Color.GRAY),
-                    item.optString("lang", "java"),
+                    "text".equals(detectedLanguage) ? savedLanguage : detectedLanguage,
                     fileName,
                     item.optString("starterCode", "")
                 ));
             }
+            if (removedStaleEntries) saveProjectCatalog();
             return true;
         } catch (JSONException error) {
             Log.e("OxDroid", "Saved project catalog is invalid; restoring defaults", error);
@@ -817,24 +794,11 @@ public class MainActivity extends Activity {
     }
 
     private boolean isWorkspaceSourceFile(String name) {
-        String lower = name.toLowerCase();
-        return lower.endsWith(".java") || lower.endsWith(".kt") ||
-            lower.endsWith(".py") || lower.endsWith(".cpp") ||
-            lower.endsWith(".c") || lower.endsWith(".h") ||
-            lower.endsWith(".xml") || lower.endsWith(".json") ||
-            lower.endsWith(".sh") || lower.endsWith(".gradle") ||
-            lower.endsWith(".txt") || lower.endsWith(".md");
+        return LanguageSupportRegistry.isEditableSource(name);
     }
 
     private String languageForWorkspaceFile(String fileName) {
-        String lower = fileName.toLowerCase();
-        if (lower.endsWith(".kt")) return "kotlin";
-        if (lower.endsWith(".py")) return "python";
-        if (lower.endsWith(".cpp") || lower.endsWith(".c") || lower.endsWith(".h")) return "cpp";
-        if (lower.endsWith(".sh")) return "shell";
-        if (lower.endsWith(".xml")) return "xml";
-        if (lower.endsWith(".json")) return "json";
-        return "java";
+        return LanguageSupportRegistry.languageIdForFile(fileName);
     }
 
     private View buildNavTab(String icon, String label, boolean active, View.OnClickListener listener) {
@@ -893,9 +857,21 @@ public class MainActivity extends Activity {
         final String[] langs = {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
-            "🐍 Python 3 Source File (runtime not integrated)",
+            "🐍 Python Source Project (editor only)",
             "⚡ Android NDK C++ (CMake)",
-            "🟣 Kotlin + Jetpack Compose"
+            "🟣 Kotlin + Jetpack Compose",
+            "🟨 JavaScript Source Project (editor only)",
+            "🔷 TypeScript Source Project (editor only)",
+            "🎯 Dart Source Project (editor only)",
+            "🐹 Go Source Project (editor only)",
+            "🦀 Rust Source Project (editor only)",
+            "🔹 C# Source Project (editor only)",
+            "🌐 HTML Source Project (editor only)",
+            "🎨 CSS Source Project (editor only)",
+            "💎 Ruby Source Project (editor only)",
+            "🐘 PHP Source Project (editor only)",
+            "🗄️ SQL Source Project (editor only)",
+            "⌨️ Shell Script Project (execution disabled)"
         };
 
         new AlertDialog.Builder(this)
@@ -914,7 +890,41 @@ public class MainActivity extends Activity {
                     String fileStem = ProjectName.fileStem(rawName);
 
                     ProjectItem newItem;
-                    if (which == 0) {
+                    if (which >= 5) {
+                        String[] languageIds = {
+                            "javascript", "typescript", "dart", "go", "rust", "csharp",
+                            "html", "css", "ruby", "php", "sql", "shell"
+                        };
+                        String[] languageNames = {
+                            "JavaScript", "TypeScript", "Dart", "Go", "Rust", "C#",
+                            "HTML", "CSS", "Ruby", "PHP", "SQL", "Shell"
+                        };
+                        String[] languageIcons = {
+                            "JS", "TS", "D", "Go", "Rs", "C#", "HTML", "CSS", "Rb", "PHP", "SQL", "$"
+                        };
+                        int languageIndex = which - 5;
+                        if (languageIndex < 0 || languageIndex >= languageIds.length) return;
+                        String generatedFile = ProjectScaffold.createSourceWorkspace(
+                            MainActivity.this, rawName, languageIds[languageIndex]
+                        );
+                        if (generatedFile == null) {
+                            Toast.makeText(MainActivity.this, "Could not create source workspace. Existing projects are never overwritten.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        EngineCore.WorkspaceReadResult loaded = EngineCore.loadWorkspaceFile(
+                            MainActivity.this, generatedFile, ""
+                        );
+                        if (!loaded.success) {
+                            EngineCore.deleteWorkspaceTree(MainActivity.this, "projects/" + fileStem);
+                            Toast.makeText(MainActivity.this, loaded.error, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        newItem = new ProjectItem(rawName,
+                            languageNames[languageIndex] + " • Source Editing Only",
+                            "Just now", languageIcons[languageIndex],
+                            Color.parseColor("#64748B"), languageIds[languageIndex],
+                            generatedFile, loaded.content);
+                    } else if (which == 0) {
                         newItem = new ProjectItem(rawName, "Java • Android SDK", "Just now", "☕",
                             Color.parseColor("#00ACC1"), "java", fileStem + ".java",
                             "public class " + ProjectName.javaClassName(rawName) + " {\n    public static void main(String[] args) {\n        System.out.println(\"🚀 Welcome to " + ProjectName.javaStringContent(rawName) + " (Java)!\");\n    }\n}");
@@ -923,7 +933,7 @@ public class MainActivity extends Activity {
                             Color.parseColor("#E53935"), "java", fileStem + ".java",
                             "// Video App Starter\n// Use the generated Android project tree and connect your authorized backend API.\n");
                     } else if (which == 2) {
-                        newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
+                        newItem = new ProjectItem(rawName, "Python • Source Editing Only", "Just now", "🐍",
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
                     } else if (which == 3) {
@@ -940,9 +950,11 @@ public class MainActivity extends Activity {
                             "package com.oxdroid." + packageFolder + "\\n\\nimport androidx.activity.ComponentActivity\\n");
                     }
 
-                    if (which == 0 || which == 1 || which == 3 || which == 4) {
+                    if (which >= 0 && which <= 4) {
                         String generatedFile;
-                        if (which == 3) {
+                        if (which == 2) {
+                            generatedFile = ProjectScaffold.createPythonScript(MainActivity.this, rawName);
+                        } else if (which == 3) {
                             generatedFile = ProjectScaffold.createCpp(MainActivity.this, rawName);
                         } else if (which == 4) {
                             generatedFile = ProjectScaffold.createKotlinCompose(MainActivity.this, rawName);

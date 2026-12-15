@@ -111,6 +111,123 @@ public final class ProjectScaffold {
         }
     }
 
+    /** Creates an editor-first source workspace for languages without an integrated Android build backend. */
+    public static synchronized String createSourceWorkspace(Context context, String rawName, String languageId) {
+        if (ProjectName.validationError(rawName) != null || languageId == null) return null;
+        String extension;
+        String languageName;
+        String source;
+        if ("javascript".equals(languageId)) {
+            extension = "js"; languageName = "JavaScript";
+            source = "function main() {\n    console.log(" + quoteJs("Hello from " + rawName) + ");\n}\n\nmain();\n";
+        } else if ("typescript".equals(languageId)) {
+            extension = "ts"; languageName = "TypeScript";
+            source = "function main(): void {\n    console.log(" + quoteJs("Hello from " + rawName) + ");\n}\n\nmain();\n";
+        } else if ("dart".equals(languageId)) {
+            extension = "dart"; languageName = "Dart";
+            source = "void main() {\n  print(" + quoteJs("Hello from " + rawName) + ");\n}\n";
+        } else if ("go".equals(languageId)) {
+            extension = "go"; languageName = "Go";
+            source = "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(" + quoteJs("Hello from " + rawName) + ")\n}\n";
+        } else if ("rust".equals(languageId)) {
+            extension = "rs"; languageName = "Rust";
+            source = "fn main() {\n    println!(" + quoteJs("Hello from " + rawName) + ");\n}\n";
+        } else if ("csharp".equals(languageId)) {
+            extension = "cs"; languageName = "C#";
+            source = "using System;\n\nclass Program {\n    static void Main() {\n        Console.WriteLine(" + quoteJs("Hello from " + rawName) + ");\n    }\n}\n";
+        } else if ("html".equals(languageId)) {
+            extension = "html"; languageName = "HTML";
+            source = "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + escapeXml(rawName) + "</title></head>\n<body><main><h1>" + escapeXml(rawName) + "</h1><p>Created in OxDroid Studio.</p></main></body>\n</html>\n";
+        } else if ("css".equals(languageId)) {
+            extension = "css"; languageName = "CSS";
+            source = "/* Styles for " + rawName.replace("*/", "") + " */\n:root { color-scheme: light dark; }\nbody { font-family: system-ui, sans-serif; margin: 2rem; }\n";
+        } else if ("ruby".equals(languageId)) {
+            extension = "rb"; languageName = "Ruby";
+            source = "def main\n  puts " + quoteJs("Hello from " + rawName) + "\nend\n\nmain\n";
+        } else if ("php".equals(languageId)) {
+            extension = "php"; languageName = "PHP";
+            source = "<?php\n\necho " + quoteJs("Hello from " + rawName) + " . PHP_EOL;\n";
+        } else if ("sql".equals(languageId)) {
+            extension = "sql"; languageName = "SQL";
+            source = "-- Starter query for " + rawName + "\nSELECT 'Hello from " + rawName.replace("'", "''") + "' AS message;\n";
+        } else if ("shell".equals(languageId)) {
+            extension = "sh"; languageName = "Shell";
+            source = "#!/system/bin/sh\nprintf '%s\\n' " + quoteShell("Hello from " + rawName) + "\n";
+        } else {
+            return null;
+        }
+
+        String root = "projects/" + ProjectName.fileStem(rawName) + "/";
+        String mainPath = root + "src/main." + extension;
+        if (EngineCore.workspaceEntryExists(context, root)) return null;
+        String[][] files = {
+            {root + "README.md", "# " + rawName + " (" + languageName + ")\n\n" +
+                "Source workspace created by OxDroid Studio.\n\n" +
+                "Current capability: edit and save source. Compiler/runtime, dependency management, " +
+                "debugger and Android APK packaging for this language are not integrated.\n"},
+            {mainPath, source}
+        };
+        try {
+            for (String[] file : files) {
+                if (!EngineCore.saveFile(context, file[0], file[1])) {
+                    EngineCore.deleteWorkspaceTree(context, root);
+                    return null;
+                }
+            }
+            return mainPath;
+        } catch (RuntimeException error) {
+            EngineCore.deleteWorkspaceTree(context, root);
+            return null;
+        }
+    }
+
+    private static String quoteJs(String value) {
+        return "\"" + ProjectName.javaStringContent(value) + "\"";
+    }
+
+    private static String quoteShell(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
+    }
+
+    /**
+     * Creates a portable Python source workspace. This is deliberately not
+     * advertised as an Android APK project until CPython and a packaging backend exist.
+     */
+    public static synchronized String createPythonScript(Context context, String rawName) {
+        if (ProjectName.validationError(rawName) != null) return null;
+        String slug = ProjectName.fileStem(rawName);
+        String root = "projects/" + slug + "/";
+        String mainPath = root + "main.py";
+        if (EngineCore.workspaceEntryExists(context, root)) return null;
+
+        String[][] files = {
+            {root + "README.md",
+                "# " + rawName + "\n\n" +
+                "Python source workspace created by OxDroid Studio.\n\n" +
+                "Current capability: edit and save Python source. A CPython runtime,\n" +
+                "package manager, test runner and Android APK packager are not yet integrated.\n"},
+            {mainPath,
+                "# " + rawName + "\n" +
+                "\ndef main():\n" +
+                "    message = \"" + ProjectName.pythonStringContent("Hello from " + rawName) + "\"\n" +
+                "    print(message)\n" +
+                "\nif __name__ == \"__main__\":\n" +
+                "    main()\n"}
+        };
+        try {
+            for (String[] file : files) {
+                if (!EngineCore.saveFile(context, file[0], file[1])) {
+                    EngineCore.deleteWorkspaceTree(context, root);
+                    return null;
+                }
+            }
+            return mainPath;
+        } catch (RuntimeException error) {
+            EngineCore.deleteWorkspaceTree(context, root);
+            return null;
+        }
+    }
+
     /** Creates a native C++ Android project using the NDK and CMake. */
     public static synchronized String createCpp(Context context, String rawName) {
         if (ProjectName.validationError(rawName) != null) return null;
