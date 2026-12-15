@@ -122,6 +122,14 @@ public final class CommandRunner {
         }
     }
 
+    public static Result failure(String diagnostic) {
+        String message = diagnostic == null || diagnostic.trim().isEmpty()
+            ? "The requested process could not be started."
+            : diagnostic;
+        return new Result("", "", Integer.MIN_VALUE, false, false,
+            false, false, 0L, message);
+    }
+
     public static Result run(ProcessBuilder builder, long timeoutMillis, int maxOutputChars) {
         final long startedAt = System.nanoTime();
         final int outputLimit = maxOutputChars > 0
