@@ -704,63 +704,26 @@ public class EditorActivity extends Activity {
     }
 
     private void showWorkspaceDirectoryPicker(final String relativeDirectory) {
-        final File root;
-        final File directory;
+        final List<WorkspaceTree.Node> nodes;
         try {
-            root = EngineCore.getWorkspaceDir(this).getCanonicalFile();
-            directory = relativeDirectory == null || relativeDirectory.isEmpty()
-                ? root
-                : new File(root, relativeDirectory).getCanonicalFile();
-            if (!directory.getPath().startsWith(root.getPath())
-                    || (!directory.equals(root) && !directory.getPath().startsWith(root.getPath() + File.separator))
-                    || !directory.isDirectory()) {
-                Toast.makeText(this, "Workspace folder is unavailable or outside the workspace.", Toast.LENGTH_LONG).show();
-                return;
-            }
+            nodes = WorkspaceTree.listChildren(this, relativeDirectory);
         } catch (Exception error) {
             Toast.makeText(this, "Unable to open workspace folder: " + error.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
 
-        File[] children = directory.listFiles();
-        if (children == null) {
-            Toast.makeText(this, "This workspace folder cannot be read.", Toast.LENGTH_LONG).show();
-            return;
-        }
-
-        final List<String> labels = new ArrayList<String>();
         final List<String> paths = new ArrayList<String>();
         final List<Boolean> folders = new ArrayList<Boolean>();
-        if (!directory.equals(root)) {
+        List<String> labels = new ArrayList<String>();
+        if (relativeDirectory != null && !relativeDirectory.isEmpty()) {
             labels.add("←  ..");
             paths.add("..");
             folders.add(true);
         }
-
-        String canonicalRoot = root.getPath();
-        for (File child : children) {
-            String name = child.getName();
-            if (name.startsWith(".") || "build".equals(name)
-                    || ".gradle".equals(name) || "out".equals(name)) continue;
-            try {
-                File canonical = child.getCanonicalFile();
-                if (!canonical.getPath().startsWith(canonicalRoot + File.separator)
-                        || !canonical.equals(child.getAbsoluteFile())) continue;
-                String relative = canonical.getPath().substring(canonicalRoot.length() + 1)
-                    .replace(File.separatorChar, '/');
-                if (canonical.isDirectory()) {
-                    labels.add("📁  " + name + "/");
-                    paths.add(relative);
-                    folders.add(true);
-                } else if (canonical.isFile() && isEditorFile(name)) {
-                    labels.add("📄  " + name);
-                    paths.add(relative);
-                    folders.add(false);
-                }
-            } catch (Exception ignored) {
-                // Ignore unreadable and redirected entries.
-            }
-            if (labels.size() >= 200) break;
+        for (WorkspaceTree.Node node : nodes) {
+            labels.add(node.isDirectory() ? "📁  " + node.name + "/" : "📄  " + node.name);
+            paths.add(node.relativePath);
+            folders.add(node.isDirectory());
         }
 
         if (labels.isEmpty()) {
@@ -774,8 +737,7 @@ public class EditorActivity extends Activity {
                 ? "Workspace"
                 : new File(relativeDirectory).getName())
             .setItems(rows, new android.content.DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(android.content.DialogInterface dialog, int which) {
+                @Override public void onClick(android.content.DialogInterface dialog, int which) {
                     if (which < 0 || which >= paths.size()) return;
                     String selectedPath = paths.get(which);
                     if (folders.get(which)) {
