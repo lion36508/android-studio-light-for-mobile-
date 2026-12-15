@@ -71,17 +71,17 @@ public final class LanguageSupportRegistry {
         new Language("xml", "XML", new String[]{".xml"}, Capability.EDITOR_ONLY,
             "XML editing; limited safe Android layout designer is available.", true),
         new Language("json", "JSON", new String[]{".json"}, Capability.EDITOR_ONLY,
-            "Structured text editing only; schema validation is not integrated.", false),
+            "Structured text editing only; schema validation is not integrated.", true),
         new Language("yaml", "YAML", new String[]{".yaml", ".yml"}, Capability.EDITOR_ONLY,
             "Configuration editing only; YAML validation is not integrated.", true),
         new Language("sql", "SQL", new String[]{".sql"}, Capability.EDITOR_ONLY,
             "SQL editing only; database execution is not integrated.", true),
         new Language("gradle", "Gradle", new String[]{".gradle"}, Capability.EDITOR_ONLY,
-            "Gradle build-script editing; on-device Gradle execution is not integrated.", false),
+            "Gradle build-script editing; on-device Gradle execution is not integrated.", true),
         new Language("markdown", "Markdown", new String[]{".md", ".markdown"}, Capability.EDITOR_ONLY,
             "Documentation editing only.", false),
         new Language("toml", "TOML", new String[]{".toml"}, Capability.EDITOR_ONLY,
-            "Configuration editing only.", false)
+            "Configuration editing only.", true)
     };
 
     private LanguageSupportRegistry() {}
