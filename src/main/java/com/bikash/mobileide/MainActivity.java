@@ -891,7 +891,8 @@ public class MainActivity extends Activity {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
             "🐍 Python 3 Source File (runtime not integrated)",
-            "⚡ C++ Source File (compiler not integrated)"
+            "⚡ Android NDK C++ (CMake)",
+            "🟣 Kotlin + Jetpack Compose"
         };
 
         new AlertDialog.Builder(this)
@@ -922,14 +923,29 @@ public class MainActivity extends Activity {
                         newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
+                    } else if (which == 3) {
+                        String packageFolder = fileStem.replace('-', '_');
+                        newItem = new ProjectItem(rawName, "C++ • Android NDK / CMake", "Just now", "⚡",
+                            Color.parseColor("#8957E5"), "cpp",
+                            "projects/" + fileStem + "/app/src/main/cpp/native-lib.cpp",
+                            "#include <jni.h>\\n#include <string>\\n\\n// Native Android library entry point.\\n");
                     } else {
-                        newItem = new ProjectItem(rawName, "C++ • Source Only", "Just now", "⚡",
-                            Color.parseColor("#8957E5"), "cpp", fileStem + ".cpp",
-                            "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << \"⚡ C++ Project " + ProjectName.javaStringContent(rawName) + " Running!\" << endl;\n    return 0;\n}");
+                        String packageFolder = fileStem.replace('-', '_');
+                        newItem = new ProjectItem(rawName, "Kotlin • Jetpack Compose", "Just now", "🟣",
+                            Color.parseColor("#2EA043"), "kotlin",
+                            "projects/" + fileStem + "/app/src/main/java/com/oxdroid/" + packageFolder + "/MainActivity.kt",
+                            "package com.oxdroid." + packageFolder + "\\n\\nimport androidx.activity.ComponentActivity\\n");
                     }
 
-                    if (which == 0 || which == 1) {
-                        String generatedFile = ProjectScaffold.create(MainActivity.this, rawName, which == 1);
+                    if (which == 0 || which == 1 || which == 3 || which == 4) {
+                        String generatedFile;
+                        if (which == 3) {
+                            generatedFile = ProjectScaffold.createCpp(MainActivity.this, rawName);
+                        } else if (which == 4) {
+                            generatedFile = ProjectScaffold.createKotlinCompose(MainActivity.this, rawName);
+                        } else {
+                            generatedFile = ProjectScaffold.create(MainActivity.this, rawName, which == 1);
+                        }
                         if (generatedFile == null || generatedFile.trim().isEmpty()) {
                             Toast.makeText(MainActivity.this, "Project already exists or workspace storage could not save every file. No project was added.", Toast.LENGTH_LONG).show();
                             return;
