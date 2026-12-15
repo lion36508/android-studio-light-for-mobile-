@@ -1,6 +1,7 @@
 package com.bikash.mobileide;
 
 import android.content.Context;
+import java.io.File;
 
 /** Creates a real, portable Android project tree inside the IDE workspace. */
 public final class ProjectScaffold {
@@ -29,6 +30,18 @@ public final class ProjectScaffold {
                 "plugins {\n" +
                 "    id 'com.android.application' version '8.9.2' apply false\n" +
                 "}\n"
+            },
+            {
+                root + "gradle/wrapper/gradle-wrapper.properties",
+                "distributionBase=GRADLE_USER_HOME\n" +
+                "distributionPath=wrapper/dists\n" +
+                "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\n" +
+                "networkTimeout=30000\nvalidateDistributionUrl=true\n" +
+                "zipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n"
+            },
+            {
+                root + ".gitignore",
+                ".gradle/\nbuild/\n**/build/\nlocal.properties\n*.iml\n.idea/\n"
             },
             {
                 root + "app/build.gradle",
@@ -73,6 +86,23 @@ public final class ProjectScaffold {
                     EngineCore.deleteWorkspaceTree(context, root);
                     return null;
                 }
+            }
+            String[][] wrapperAssets = {
+                {"templates/gradle-wrapper/gradle-wrapper.jar", root + "gradle/wrapper/gradle-wrapper.jar"},
+                {"templates/gradle-wrapper/gradlew", root + "gradlew"},
+                {"templates/gradle-wrapper/gradlew.bat", root + "gradlew.bat"},
+                {"templates/gradle-wrapper/NOTICE.txt", root + "gradle/wrapper/NOTICE.txt"}
+            };
+            for (String[] wrapper : wrapperAssets) {
+                if (!EngineCore.copyBundledAsset(context, wrapper[0], wrapper[1])) {
+                    EngineCore.deleteWorkspaceTree(context, root);
+                    return null;
+                }
+            }
+            File executableWrapper = new File(EngineCore.getWorkspaceDir(context), root + "gradlew");
+            if (!executableWrapper.setExecutable(true, true)) {
+                EngineCore.deleteWorkspaceTree(context, root);
+                return null;
             }
             return javaPath;
         } catch (RuntimeException error) {
