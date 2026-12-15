@@ -68,6 +68,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppLogStore.installCrashHandler(getApplicationContext());
+        AppLogStore.append(this, "INFO", "MainActivity", "Dashboard opened.");
         prefs = getSharedPreferences("oxdroid_prefs", MODE_PRIVATE);
         if (!loadProjectCatalog()) {
             projectList.clear();
@@ -874,6 +876,7 @@ public class MainActivity extends Activity {
         intent.putExtra("file_name", item.fileName);
         intent.putExtra("language", item.lang);
         intent.putExtra("starter_code", item.starterCode);
+        AppLogStore.append(this, "INFO", "Workspace", "Opening " + item.fileName);
         startActivity(intent);
     }
 
@@ -1322,6 +1325,7 @@ public class MainActivity extends Activity {
             "🔤 Editor Font Size (Current: " + currentFont + "sp)",
             "💾 Auto-Save Code on Run (" + (autoSave ? "ON" : "OFF") + ")",
             "🧰 Check Android Build Toolchain Status",
+            "📜 App crash logs and diagnostics",
             "🧹 Clear Recent Projects List"
         };
 
@@ -1341,7 +1345,9 @@ public class MainActivity extends Activity {
                             .setMessage(EngineCore.buildToolStatus(MainActivity.this))
                             .setPositiveButton("OK", null)
                             .show();
-                    } else {
+                    } else if (which == 3) {
+                        startActivity(new Intent(MainActivity.this, AppDiagnosticsActivity.class));
+                    } else if (which == 4) {
                         projectList.clear();
                         saveProjectCatalog();
                         refreshProjectList("");
