@@ -56,16 +56,20 @@ class WorkspaceDashboardIndexTests(unittest.TestCase):
         method = self.source.split("private void showWorkspaceBrowser", 1)[1].split(
             "// DIALOG 3: GIT CLONE", 1
         )[0]
-        self.assertIn('canonical.isDirectory()', method)
-        self.assertIn('canonical.isFile() && isWorkspaceSourceFile(name)', method)
-        self.assertIn('showWorkspaceBrowser(selected)', method)
+        tree = (ROOT / "src/main/java/com/bikash/mobileide/WorkspaceTree.java").read_text(encoding="utf-8")
+        self.assertIn("WorkspaceTree.listChildren(this, relativeDirectory)", method)
+        self.assertIn("node.isDirectory()", method)
+        self.assertIn("showWorkspaceBrowser(selected)", method)
         self.assertIn('showWorkspaceBrowser(slash < 0 ? "" : relativeDirectory.substring(0, slash))', method)
-        self.assertIn('canonical.getPath().startsWith(root.getPath() + File.separator)', method)
+        self.assertIn("Kind.DIRECTORY", tree)
+        self.assertIn("Kind.SOURCE_FILE", tree)
+        self.assertIn("canonical.equals(child.getAbsoluteFile())", tree)
 
     def test_empty_workspace_has_real_empty_state_and_safe_actions(self):
-        self.assertIn("No projects yet. Create a project or open a starter from Samples.", self.source)
+        self.assertIn("hasWorkspaceSourceFiles(\"\", 0)", self.source)
         self.assertIn('setTitle("Workspace is empty")', self.source)
         self.assertIn('setPositiveButton("Create project"', self.source)
+        self.assertIn('setNeutralButton("Browse folders"', self.source)
         self.assertIn('setNegativeButton("Samples"', self.source)
 
     def test_dashboard_removal_and_workspace_deletion_are_separate(self):
@@ -95,7 +99,7 @@ class WorkspaceDashboardIndexTests(unittest.TestCase):
     def test_workspace_tree_delete_stays_inside_private_workspace(self):
         engine = (ROOT / "src/main/java/com/bikash/mobileide/EngineCore.java").read_text(encoding="utf-8")
         self.assertIn("public static synchronized boolean deleteWorkspaceTree", engine)
-        self.assertIn("Refusing to delete a path outside", engine)
+        self.assertIn('if (!canonical.getPath().startsWith(root.getPath() + File.separator)) return false;', engine)
         self.assertIn("Do not traverse symbolic links", engine)
 
     def test_empty_catalog_does_not_break_dashboard_hero_or_editor_action(self):
