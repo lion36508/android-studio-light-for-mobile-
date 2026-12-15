@@ -68,6 +68,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppLogStore.installCrashHandler(getApplicationContext());
+        AppLogStore.append(this, "INFO", "MainActivity", "Dashboard opened.");
         prefs = getSharedPreferences("oxdroid_prefs", MODE_PRIVATE);
         if (!loadProjectCatalog()) {
             projectList.clear();
@@ -874,6 +876,7 @@ public class MainActivity extends Activity {
         intent.putExtra("file_name", item.fileName);
         intent.putExtra("language", item.lang);
         intent.putExtra("starter_code", item.starterCode);
+        AppLogStore.append(this, "INFO", "Workspace", "Opening " + item.fileName);
         startActivity(intent);
     }
 
@@ -924,16 +927,17 @@ public class MainActivity extends Activity {
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
                     } else if (which == 3) {
+                        String packageFolder = fileStem.replace('-', '_');
                         newItem = new ProjectItem(rawName, "C++ • Android NDK / CMake", "Just now", "⚡",
                             Color.parseColor("#8957E5"), "cpp",
                             "projects/" + fileStem + "/app/src/main/cpp/native-lib.cpp",
-                            "#include <jni.h>\n#include <string>\n\n// Android NDK native library source.\n");
+                            "#include <jni.h>\\n#include <string>\\n\\n// Native Android library entry point.\\n");
                     } else {
                         String packageFolder = fileStem.replace('-', '_');
                         newItem = new ProjectItem(rawName, "Kotlin • Jetpack Compose", "Just now", "🟣",
                             Color.parseColor("#2EA043"), "kotlin",
                             "projects/" + fileStem + "/app/src/main/java/com/oxdroid/" + packageFolder + "/MainActivity.kt",
-                            "package com.oxdroid." + packageFolder + "\n");
+                            "package com.oxdroid." + packageFolder + "\\n\\nimport androidx.activity.ComponentActivity\\n");
                     }
 
                     if (which == 0 || which == 1 || which == 3 || which == 4) {
@@ -1321,6 +1325,7 @@ public class MainActivity extends Activity {
             "🔤 Editor Font Size (Current: " + currentFont + "sp)",
             "💾 Auto-Save Code on Run (" + (autoSave ? "ON" : "OFF") + ")",
             "🧰 Check Android Build Toolchain Status",
+            "📜 App crash logs and diagnostics",
             "🧹 Clear Recent Projects List"
         };
 
@@ -1340,7 +1345,9 @@ public class MainActivity extends Activity {
                             .setMessage(EngineCore.buildToolStatus(MainActivity.this))
                             .setPositiveButton("OK", null)
                             .show();
-                    } else {
+                    } else if (which == 3) {
+                        startActivity(new Intent(MainActivity.this, AppDiagnosticsActivity.class));
+                    } else if (which == 4) {
                         projectList.clear();
                         saveProjectCatalog();
                         refreshProjectList("");
