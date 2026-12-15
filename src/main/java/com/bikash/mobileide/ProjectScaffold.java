@@ -138,7 +138,7 @@ public final class ProjectScaffold {
         String generatedNative =
             "#include <jni.h>\n#include <string>\n\n" +
             "extern \"C\" JNIEXPORT jstring JNICALL\n" +
-            "Java_" + packageName.replace('.', '_') + "_MainActivity_nativeGreeting(\n" +
+            "Java_" + packageName.replace("_", "_1").replace('.', '_') + "_MainActivity_nativeGreeting(\n" +
             "    JNIEnv* env, jclass /* type */) {\n" +
             "    const std::string message = \"OxDroid native C++ project is connected.\";\n" +
             "    return env->NewStringUTF(message.c_str());\n}\n";
@@ -212,7 +212,7 @@ public final class ProjectScaffold {
             "                        verticalArrangement = Arrangement.Center,\n" +
             "                        horizontalAlignment = Alignment.CenterHorizontally\n" +
             "                    ) {\n" +
-            "                        Text(\"Welcome to " + rawName + "\", style = MaterialTheme.typography.headlineMedium)\n" +
+            "                        Text(\"Welcome to " + ProjectName.javaStringContent(rawName) + "\", style = MaterialTheme.typography.headlineMedium)\n" +
             "                        Text(\"Your Kotlin + Compose project is ready.\")\n" +
             "                    }\n" +
             "                }\n" +
