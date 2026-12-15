@@ -891,7 +891,8 @@ public class MainActivity extends Activity {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
             "🐍 Python 3 Source File (runtime not integrated)",
-            "⚡ C++ Source File (compiler not integrated)"
+            "⚡ Android NDK C++ (CMake)",
+            "🟣 Kotlin + Jetpack Compose"
         };
 
         new AlertDialog.Builder(this)
@@ -922,14 +923,28 @@ public class MainActivity extends Activity {
                         newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
+                    } else if (which == 3) {
+                        newItem = new ProjectItem(rawName, "C++ • Android NDK / CMake", "Just now", "⚡",
+                            Color.parseColor("#8957E5"), "cpp",
+                            "projects/" + fileStem + "/app/src/main/cpp/native-lib.cpp",
+                            "#include <jni.h>\n#include <string>\n\n// Android NDK native library source.\n");
                     } else {
-                        newItem = new ProjectItem(rawName, "C++ • Source Only", "Just now", "⚡",
-                            Color.parseColor("#8957E5"), "cpp", fileStem + ".cpp",
-                            "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << \"⚡ C++ Project " + ProjectName.javaStringContent(rawName) + " Running!\" << endl;\n    return 0;\n}");
+                        String packageFolder = fileStem.replace('-', '_');
+                        newItem = new ProjectItem(rawName, "Kotlin • Jetpack Compose", "Just now", "🟣",
+                            Color.parseColor("#2EA043"), "kotlin",
+                            "projects/" + fileStem + "/app/src/main/java/com/oxdroid/" + packageFolder + "/MainActivity.kt",
+                            "package com.oxdroid." + packageFolder + "\n");
                     }
 
-                    if (which == 0 || which == 1) {
-                        String generatedFile = ProjectScaffold.create(MainActivity.this, rawName, which == 1);
+                    if (which == 0 || which == 1 || which == 3 || which == 4) {
+                        String generatedFile;
+                        if (which == 3) {
+                            generatedFile = ProjectScaffold.createCpp(MainActivity.this, rawName);
+                        } else if (which == 4) {
+                            generatedFile = ProjectScaffold.createKotlinCompose(MainActivity.this, rawName);
+                        } else {
+                            generatedFile = ProjectScaffold.create(MainActivity.this, rawName, which == 1);
+                        }
                         if (generatedFile == null || generatedFile.trim().isEmpty()) {
                             Toast.makeText(MainActivity.this, "Project already exists or workspace storage could not save every file. No project was added.", Toast.LENGTH_LONG).show();
                             return;
@@ -956,58 +971,132 @@ public class MainActivity extends Activity {
 
     // DIALOG 2: OPEN PROJECT / STORAGE EXPLORER
     private void showOpenProjectDialog() {
-        final List<ProjectItem> choices = new ArrayList<ProjectItem>();
-        Set<String> indexedPaths = new HashSet<String>();
+        final List<String> labels = new ArrayList<String>();
+        labels.add("Browse workspace folders…");
         for (ProjectItem item : projectList) {
-            choices.add(item);
-            indexedPaths.add(item.fileName);
+            labels.add(item.icon + " " + item.name + "  —  " + item.fileName);
         }
+        labels.add("＋ Create new project…");
 
-        File root = EngineCore.getWorkspaceDir(this);
-        List<String> workspaceFiles = new ArrayList<String>();
-        collectWorkspaceSourceFiles(root, root, workspaceFiles, 0);
-        for (String path : workspaceFiles) {
-            if (indexedPaths.contains(path)) continue;
-            String language = languageForWorkspaceFile(path);
-            choices.add(new ProjectItem(
-                new File(path).getName(), "Workspace file • " + path, "On disk",
-                "▤", Color.parseColor("#24506A"), language, path, ""
-            ));
-        }
-
-        if (choices.isEmpty()) {
-            new AlertDialog.Builder(this)
-                .setTitle("Workspace is empty")
-                .setMessage("No source files or projects were found. Create a project or open a starter from Samples.")
-                .setPositiveButton("Create project", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
+        final String[] rows = labels.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+            .setTitle("Open project")
+            .setItems(rows, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    if (which == 0) {
+                        showWorkspaceBrowser("");
+                    } else if (which == rows.length - 1) {
                         showNewProjectDialog();
+                    } else if (which > 0 && which <= projectList.size()) {
+                        openEditorWithProject(projectList.get(which - 1));
                     }
-                })
-                .setNegativeButton("Samples", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        showSamplesDialog();
-                    }
-                })
-                .show();
+                }
+            })
+            .setNegativeButton("Close", null)
+            .show();
+    }
+
+    /** Folder-first workspace browser with canonical-path and depth checks. */
+    private void showWorkspaceBrowser(final String relativeDirectory) {
+        final File root;
+        final File directory;
+        try {
+            root = EngineCore.getWorkspaceDir(this).getCanonicalFile();
+            directory = relativeDirectory == null || relativeDirectory.isEmpty()
+                ? root
+                : new File(root, relativeDirectory).getCanonicalFile();
+            if (!directory.isDirectory()
+                    || (!directory.equals(root)
+                        && !directory.getPath().startsWith(root.getPath() + File.separator))) {
+                Toast.makeText(this, "Workspace folder is unavailable.", Toast.LENGTH_LONG).show();
+                return;
+            }
+        } catch (Exception error) {
+            Toast.makeText(this, "Unable to browse workspace: " + error.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
 
-        String[] labels = new String[choices.size()];
-        for (int i = 0; i < choices.size(); i++) {
-            ProjectItem item = choices.get(i);
-            labels[i] = item.name + "  —  " + item.fileName;
+        int depth = relativeDirectory == null || relativeDirectory.isEmpty()
+            ? 0 : relativeDirectory.split("/").length;
+        if (depth > 24) {
+            Toast.makeText(this, "Workspace nesting limit reached.", Toast.LENGTH_SHORT).show();
+            return;
         }
 
+        File[] children = directory.listFiles();
+        if (children == null) {
+            Toast.makeText(this, "This folder cannot be read.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final List<String> labels = new ArrayList<String>();
+        final List<String> paths = new ArrayList<String>();
+        final List<Boolean> isDirectory = new ArrayList<Boolean>();
+        if (!directory.equals(root)) {
+            labels.add("←  ..");
+            paths.add("..");
+            isDirectory.add(true);
+        }
+
+        String rootPath = root.getPath();
+        for (File child : children) {
+            String name = child.getName();
+            if (name.startsWith(".") || "build".equals(name)
+                    || ".gradle".equals(name) || "out".equals(name)) continue;
+            try {
+                File canonical = child.getCanonicalFile();
+                if (!canonical.getPath().startsWith(rootPath + File.separator)
+                        || !canonical.equals(child.getAbsoluteFile())) continue;
+                String relative = canonical.getPath().substring(rootPath.length() + 1)
+                    .replace(File.separatorChar, '/');
+                if (canonical.isDirectory()) {
+                    labels.add("📁  " + name + "/");
+                    paths.add(relative);
+                    isDirectory.add(true);
+                } else if (canonical.isFile() && isWorkspaceSourceFile(name)) {
+                    labels.add("📄  " + name);
+                    paths.add(relative);
+                    isDirectory.add(false);
+                }
+            } catch (Exception ignored) {
+                // Never expose unreadable or redirected paths in the picker.
+            }
+            if (labels.size() >= 200) break;
+        }
+
+        if (labels.isEmpty()) {
+            Toast.makeText(this, "This folder contains no source files or subfolders.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final String[] rows = labels.toArray(new String[0]);
         new AlertDialog.Builder(this)
-            .setTitle("Open project or workspace file")
-            .setItems(labels, new DialogInterface.OnClickListener() {
+            .setTitle(relativeDirectory == null || relativeDirectory.isEmpty()
+                ? "Workspace"
+                : new File(relativeDirectory).getName())
+            .setItems(rows, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
-                    if (which >= 0 && which < choices.size()) {
-                        openEditorWithProject(choices.get(which));
+                    if (which < 0 || which >= paths.size()) return;
+                    String selected = paths.get(which);
+                    if (isDirectory.get(which)) {
+                        if ("..".equals(selected)) {
+                            int slash = relativeDirectory.lastIndexOf('/');
+                            showWorkspaceBrowser(slash < 0 ? "" : relativeDirectory.substring(0, slash));
+                        } else {
+                            showWorkspaceBrowser(selected);
+                        }
+                    } else {
+                        openEditorWithProject(new ProjectItem(
+                            new File(selected).getName(),
+                            "Workspace file • " + selected,
+                            "On disk",
+                            "▤",
+                            Color.parseColor("#24506A"),
+                            languageForWorkspaceFile(selected),
+                            selected,
+                            ""
+                        ));
                     }
                 }
             })
@@ -1087,8 +1176,9 @@ public class MainActivity extends Activity {
 
         String[] options = {
             "Open in Code Editor",
-            "Check runtime status (source will not execute)",
-            "Remove from List"
+            "Check runtime availability (source is not executed)",
+            "Remove from Dashboard",
+            "Delete workspace files…"
         };
         new AlertDialog.Builder(this)
             .setTitle(item.icon + " " + item.name)
@@ -1101,13 +1191,11 @@ public class MainActivity extends Activity {
                         EngineCore.ExecutionResult executionResult = EngineCore.executeCodeResult(
                             MainActivity.this, item.lang, item.fileName, item.starterCode
                         );
-                        String status = executionResult.toDisplayText();
                         new AlertDialog.Builder(MainActivity.this)
                             .setTitle("Runtime availability")
-                            .setMessage(status)
+                            .setMessage(executionResult.toDisplayText())
                             .setPositiveButton("Open Editor", new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface d, int w) {
+                                @Override public void onClick(DialogInterface d, int w) {
                                     openEditorWithProject(item);
                                 }
                             })
@@ -1117,7 +1205,37 @@ public class MainActivity extends Activity {
                         projectList.remove(item);
                         saveProjectCatalog();
                         refreshProjectList(searchInput == null ? "" : searchInput.getText().toString());
-                        Toast.makeText(MainActivity.this, "Removed " + item.name + " from the project list. Workspace files were kept.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this,
+                            "Removed from Dashboard. Workspace files were kept.",
+                            Toast.LENGTH_LONG).show();
+                    } else if (which == 3) {
+                        String deleteTarget = item.fileName;
+                        String[] pathParts = item.fileName.replace('\\', '/').split("/");
+                        if (pathParts.length >= 3 && "projects".equals(pathParts[0])) {
+                            deleteTarget = "projects/" + pathParts[1];
+                        }
+                        final String target = deleteTarget;
+                        new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Delete workspace data?")
+                            .setMessage("This permanently deletes " + target
+                                + " from the private workspace. This cannot be undone.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
+                                @Override public void onClick(DialogInterface d, int w) {
+                                    if (!EngineCore.deleteWorkspaceTree(MainActivity.this, target)) {
+                                        Toast.makeText(MainActivity.this,
+                                            "Delete failed. No success was reported.",
+                                            Toast.LENGTH_LONG).show();
+                                        return;
+                                    }
+                                    projectList.remove(item);
+                                    saveProjectCatalog();
+                                    refreshProjectList(searchInput == null ? "" : searchInput.getText().toString());
+                                    Toast.makeText(MainActivity.this,
+                                        "Deleted " + target, Toast.LENGTH_LONG).show();
+                                }
+                            })
+                            .show();
                     }
                 }
             })
