@@ -890,8 +890,8 @@ public class MainActivity extends Activity {
         final String[] langs = {
             "☕ Android App (Java)",
             "▶ Video App Starter (Java)",
-            "🐍 Python 3 (Native Script)",
-            "⚡ C++ (ARM64 Native Binary)"
+            "🐍 Python 3 Source File (runtime not integrated)",
+            "⚡ C++ Source File (compiler not integrated)"
         };
 
         new AlertDialog.Builder(this)
@@ -919,11 +919,11 @@ public class MainActivity extends Activity {
                             Color.parseColor("#E53935"), "java", fileStem + ".java",
                             "// Video App Starter\n// Use the generated Android project tree and connect your authorized backend API.\n");
                     } else if (which == 2) {
-                        newItem = new ProjectItem(rawName, "Python 3 • Native Script", "Just now", "🐍",
+                        newItem = new ProjectItem(rawName, "Python 3 • Source Only", "Just now", "🐍",
                             Color.parseColor("#D29922"), "python", fileStem + ".py",
                             "# " + rawName + " - Python 3\nname = \"" + ProjectName.pythonStringContent(rawName) + "\"\nprint('🐍 Running Python Project:', name)\nfor i in range(3):\n    print('Step:', i)");
                     } else {
-                        newItem = new ProjectItem(rawName, "C++ • Native Project", "Just now", "⚡",
+                        newItem = new ProjectItem(rawName, "C++ • Source Only", "Just now", "⚡",
                             Color.parseColor("#8957E5"), "cpp", fileStem + ".cpp",
                             "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << \"⚡ C++ Project " + ProjectName.javaStringContent(rawName) + " Running!\" << endl;\n    return 0;\n}");
                     }
@@ -1045,7 +1045,7 @@ public class MainActivity extends Activity {
                             Color.parseColor("#D29922"), "python", "sample_calc.py",
                             "# Python Smart Calculator Sample\na = 120\nb = 45\ntotal = a + b\nmult = a * 2\nprint('🐍 Python Native Calculator')\nprint('Addition (120 + 45):', total)\nprint('Multiply (120 * 2):', mult)\nfor i in range(4):\n    print('Iteration count:', i)");
                     } else if (which == 1) {
-                        sample = new ProjectItem("CppBenchmark", "C++ • Sample", "Template", "⚡",
+                        sample = new ProjectItem("CppBenchmark", "C++ • Source sample", "Template", "⚡",
                             Color.parseColor("#8957E5"), "cpp", "benchmark.cpp",
                             "#include <iostream>\nusing namespace std;\n\nint main() {\n    int cores = 8;\n    int score = cores * 950;\n    cout << \"⚡ ARM64 C++ Benchmark Started\" << endl;\n    cout << \"🏆 Multi-Core Score: \" << score << \" pts\" << endl;\n    return 0;\n}");
                     } else if (which == 2) {
@@ -1128,7 +1128,7 @@ public class MainActivity extends Activity {
     private void showDrawerMenu() {
         String[] items = {
             "🧰 Runtime & Build Toolchain Status",
-            "🖥️ Open Interactive Linux Shell Terminal",
+            "📝 Open Shell Script Editor (execution disabled)",
             "🛡️ Ironclad Open-Source Guarantee",
             "⚙️ IDE Settings & Preferences"
         };
@@ -1147,9 +1147,9 @@ public class MainActivity extends Activity {
                             .setPositiveButton("Awesome", null)
                             .show();
                     } else if (which == 1) {
-                        ProjectItem term = new ProjectItem("LinuxTerminal", "Bash • Native Shell", "Live", "🖥️",
-                            Color.parseColor("#196C3E"), "shell", "terminal.sh",
-                            "echo '=== [ OxDroid 10MB Linux Engine Active ] ==='\nuname -a\necho ' Core: ARM64 RootFS + Toybox Ready'\nls -la");
+                        ProjectItem term = new ProjectItem("ShellScript", "Shell • Source editor", "Workspace", "⌘",
+                            Color.parseColor("#196C3E"), "shell", "shell-script.sh",
+                            "echo '=== OxDroid Shell Script Workspace ==='\necho 'Source editing is available; command execution is disabled until an isolated sandbox is verified.'");
                         openEditorWithProject(term);
                     } else if (which == 2) {
                         new AlertDialog.Builder(MainActivity.this)
