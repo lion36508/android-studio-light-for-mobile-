@@ -660,30 +660,102 @@ public class EditorActivity extends Activity {
     }
 
     private void showWorkspaceFilePicker() {
-        final List<String> files = new ArrayList<String>();
-        File root = EngineCore.getWorkspaceDir(this);
-        collectWorkspaceFiles(root, root, files, 0);
-        Collections.sort(files);
-        if (files.isEmpty()) {
-            Toast.makeText(this, "No source files were found in the workspace.", Toast.LENGTH_LONG).show();
+        showWorkspaceDirectoryPicker("");
+    }
+
+    private void showWorkspaceDirectoryPicker(final String relativeDirectory) {
+        final File root;
+        final File directory;
+        try {
+            root = EngineCore.getWorkspaceDir(this).getCanonicalFile();
+            directory = relativeDirectory == null || relativeDirectory.isEmpty()
+                ? root
+                : new File(root, relativeDirectory).getCanonicalFile();
+            if (!directory.getPath().startsWith(root.getPath())
+                    || (!directory.equals(root) && !directory.getPath().startsWith(root.getPath() + File.separator))
+                    || !directory.isDirectory()) {
+                Toast.makeText(this, "Workspace folder is unavailable or outside the workspace.", Toast.LENGTH_LONG).show();
+                return;
+            }
+        } catch (Exception error) {
+            Toast.makeText(this, "Unable to open workspace folder: " + error.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
 
-        String[] labels = files.toArray(new String[0]);
+        File[] children = directory.listFiles();
+        if (children == null) {
+            Toast.makeText(this, "This workspace folder cannot be read.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        final List<String> labels = new ArrayList<String>();
+        final List<String> paths = new ArrayList<String>();
+        final List<Boolean> folders = new ArrayList<Boolean>();
+        if (!directory.equals(root)) {
+            labels.add("←  ..");
+            paths.add("..");
+            folders.add(true);
+        }
+
+        String canonicalRoot = root.getPath();
+        for (File child : children) {
+            String name = child.getName();
+            if (name.startsWith(".") || "build".equals(name)
+                    || ".gradle".equals(name) || "out".equals(name)) continue;
+            try {
+                File canonical = child.getCanonicalFile();
+                if (!canonical.getPath().startsWith(canonicalRoot + File.separator)
+                        || !canonical.equals(child.getAbsoluteFile())) continue;
+                String relative = canonical.getPath().substring(canonicalRoot.length() + 1)
+                    .replace(File.separatorChar, '/');
+                if (canonical.isDirectory()) {
+                    labels.add("📁  " + name + "/");
+                    paths.add(relative);
+                    folders.add(true);
+                } else if (canonical.isFile() && isEditorFile(name)) {
+                    labels.add("📄  " + name);
+                    paths.add(relative);
+                    folders.add(false);
+                }
+            } catch (Exception ignored) {
+                // Ignore unreadable and redirected entries.
+            }
+            if (labels.size() >= 200) break;
+        }
+
+        if (labels.isEmpty()) {
+            Toast.makeText(this, "No source files or folders in this directory.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final String[] rows = labels.toArray(new String[0]);
         new AlertDialog.Builder(this)
-            .setTitle("Open workspace file")
-            .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+            .setTitle(relativeDirectory == null || relativeDirectory.isEmpty()
+                ? "Workspace"
+                : new File(relativeDirectory).getName())
+            .setItems(rows, new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface dialog, int which) {
-                    if (which >= 0 && which < files.size()) {
-                        String fileName = files.get(which);
-                        addTabIfMissing(fileName, languageForFile(fileName));
-                        switchToWorkspaceFile(fileName, languageForFile(fileName));
-                        refreshTabRow();
+                    if (which < 0 || which >= paths.size()) return;
+                    String selectedPath = paths.get(which);
+                    if (folders.get(which)) {
+                        if ("..".equals(selectedPath)) {
+                            int slash = relativeDirectory.lastIndexOf('/');
+                            String parent = slash < 0 ? "" : relativeDirectory.substring(0, slash);
+                            showWorkspaceDirectoryPicker(parent);
+                        } else {
+                            showWorkspaceDirectoryPicker(selectedPath);
+                        }
+                        return;
                     }
+
+                    String language = languageForFile(selectedPath);
+                    addTabIfMissing(selectedPath, language);
+                    switchToWorkspaceFile(selectedPath, language);
+                    refreshTabRow();
                 }
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton("Close", null)
             .show();
     }
 
