@@ -109,13 +109,17 @@ public class MainActivity extends Activity {
                     removedStaleEntries = true;
                     continue;
                 }
+                String savedLanguage = item.optString(
+                    "lang", LanguageSupportRegistry.languageIdForFile(fileName)
+                );
+                String detectedLanguage = LanguageSupportRegistry.languageIdForFile(fileName);
                 projectList.add(new ProjectItem(
                     name,
                     item.optString("subtitle", ""),
                     item.optString("date", ""),
                     item.optString("icon", "📁"),
                     item.optInt("badgeColor", Color.GRAY),
-                    LanguageSupportRegistry.languageIdForFile(fileName),
+                    "text".equals(detectedLanguage) ? savedLanguage : detectedLanguage,
                     fileName,
                     item.optString("starterCode", "")
                 ));
