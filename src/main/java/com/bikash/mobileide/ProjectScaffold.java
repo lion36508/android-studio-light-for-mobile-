@@ -131,7 +131,7 @@ public final class ProjectScaffold {
             {mainPath,
                 "# " + rawName + "\n" +
                 "\ndef main():\n" +
-                "    message = " + ProjectName.pythonStringContent("Hello from " + rawName) + "\n" +
+                "    message = \"" + ProjectName.pythonStringContent("Hello from " + rawName) + "\"\n" +
                 "    print(message)\n" +
                 "\nif __name__ == \"__main__\":\n" +
                 "    main()\n"}
