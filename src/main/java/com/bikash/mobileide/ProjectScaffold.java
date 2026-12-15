@@ -228,8 +228,8 @@ public final class ProjectScaffold {
             {root + "build.gradle",
                 "plugins {\n" +
                 "    id 'com.android.application' version '8.9.2' apply false\n" +
-                "    id 'org.jetbrains.kotlin.android' version '2.0.21' apply false\n" +
-                "    id 'org.jetbrains.kotlin.plugin.compose' version '2.0.21' apply false\n}\n"},
+                "    id 'org.jetbrains.kotlin.android' version '2.4.10' apply false\n" +
+                "    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.10' apply false\n}\n"},
             {root + "app/build.gradle",
                 "plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android'; id 'org.jetbrains.kotlin.plugin.compose' }\n\n" +
                 "android { namespace '" + packageName + "'; compileSdk 36\n" +
@@ -252,6 +252,91 @@ public final class ProjectScaffold {
             {root + "app/src/main/res/values/styles.xml",
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources><style name=\"AppTheme\" parent=\"android:style/Theme.Material.Light.NoActionBar\"/></resources>\n"},
             {mainPath, kotlinActivity}
+        };
+        return persistGeneratedProject(context, root, mainPath, files);
+    }
+
+    /** Creates an Android app with an embedded Python 3.13 runtime via Chaquopy. */
+    public static synchronized String createPythonAndroid(Context context, String rawName) {
+        if (ProjectName.validationError(rawName) != null) return null;
+        String slug = ProjectName.fileStem(rawName);
+        String packageName = "com.oxdroid." + slug.replace('-', '_');
+        String root = "projects/" + slug + "/";
+        String mainPath = root + "app/src/main/python/main.py";
+        if (EngineCore.workspaceEntryExists(context, root)) return null;
+
+        String activity =
+            "package " + packageName + ";\n\n" +
+            "import android.app.Activity;\n" +
+            "import android.os.Bundle;\n" +
+            "import android.graphics.Typeface;\n" +
+            "import android.widget.TextView;\n" +
+            "import com.chaquo.python.PyObject;\n" +
+            "import com.chaquo.python.Python;\n\n" +
+            "public class MainActivity extends Activity {\n" +
+            "    @Override protected void onCreate(Bundle state) {\n" +
+            "        super.onCreate(state);\n" +
+            "        TextView output = new TextView(this);\n" +
+            "        output.setPadding(32, 48, 32, 48);\n" +
+            "        output.setTextSize(20);\n" +
+            "        output.setTypeface(Typeface.MONOSPACE);\n" +
+            "        try {\n" +
+            "            PyObject module = Python.getInstance().getModule(\"main\");\n" +
+            "            output.setText(module.callAttr(\"get_message\").toString());\n" +
+            "        } catch (Exception error) {\n" +
+            "            output.setText(\"Python bridge error: \" + error.getMessage());\n" +
+            "        }\n" +
+            "        setContentView(output);\n" +
+            "    }\n}\n";
+
+        String python =
+            "\"\\\"\\" Python module embedded in this Android app with Chaquopy.\n" +
+            "def get_message():\n" +
+            "    return \"Python 3.13 is running inside this Android application.\"\n\n" +
+            "def add_numbers(left, right):\n" +
+            "    return left + right\n";
+
+        String[][] files = {
+            {root + "settings.gradle",
+                "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\n" +
+                "dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\n" +
+                "rootProject.name = '" + slug + "'\ninclude ':app'\n"},
+            {root + "build.gradle",
+                "plugins {\n" +
+                "    id 'com.android.application' version '8.9.2' apply false\n" +
+                "    id 'com.chaquo.python' version '17.2.0' apply false\n}\n"},
+            {root + "app/build.gradle",
+                "plugins { id 'com.android.application'; id 'com.chaquo.python' }\n\n" +
+                "android {\n" +
+                "    namespace '" + packageName + "'\n" +
+                "    compileSdk 36\n" +
+                "    defaultConfig {\n" +
+                "        applicationId '" + packageName + "'\n" +
+                "        minSdk 24\n        targetSdk 36\n" +
+                "        versionCode 1\n        versionName '1.0'\n" +
+                "        ndk { abiFilters 'arm64-v8a', 'x86_64' }\n" +
+                "    }\n}\n\n" +
+                "chaquopy { defaultConfig { version = '3.13' } }\n"},
+            {root + "app/src/main/AndroidManifest.xml",
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
+                "  <application android:name=\"com.chaquo.python.android.PyApplication\" android:theme=\"@style/AppTheme\" android:label=\"" + escapeXml(rawName) + "\">\n" +
+                "    <activity android:name=\".MainActivity\" android:exported=\"true\">\n" +
+                "      <intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>\n" +
+                "    </activity>\n  </application>\n</manifest>\n"},
+            {root + "app/src/main/res/values/styles.xml",
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources><style name=\"AppTheme\" parent=\"android:style/Theme.Material.Light.NoActionBar\"/></resources>\n"},
+            {root + "app/src/main/java/" + packageName.replace('.', '/') + "/MainActivity.java", activity},
+            {mainPath, python},
+            {root + "app/requirements.txt",
+                "# Add pinned Python packages supported by Chaquopy Android wheels.\n"},
+            {root + "PYTHON_ANDROID_README.md",
+                "# Python Android project\n\n" +
+                "This starter embeds Python 3.13 in the Android application using Chaquopy 17.2.0.\n" +
+                "Python source belongs in app/src/main/python. Java/Kotlin UI code calls Python modules through Chaquopy's Java API.\n\n" +
+                "Build with the generated Gradle Wrapper on a compatible build host. For package installation, install Python 3.13 on the build host and add pinned package names to app/requirements.txt and the Chaquopy pip block.\n" +
+                "The selected ABIs are arm64-v8a and x86_64. Some Python packages or operating-system modules are not available on Android.\n" +
+                "This template does not enable arbitrary source execution inside OxDroid's own process.\n"}
         };
         return persistGeneratedProject(context, root, mainPath, files);
     }
