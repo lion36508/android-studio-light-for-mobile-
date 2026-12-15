@@ -35,10 +35,10 @@ The project currently provides a Java-based Android application shell, an editor
 
 - **Application shell:** Java-based Android entry point and editor activity.
 - **Workspace foundation:** project and file-workspace scaffolding.
-- **Project generator:** starter Android project structure generation.
+- **Project generator:** Java Android, Kotlin/Jetpack Compose, and C++ NDK/CMake starter projects, including a Gradle Wrapper bootstrap.
 - **Engine modules:** runtime and shell-related helper code that is still being integrated and validated.
 - **Video-app starter:** an example starter workflow, not a complete production video platform.
-- **Build pipeline:** a CI workflow using JDK 17 and Android Build Tools 35.0.0.
+- **Build pipeline:** a CI workflow using JDK 17, Android SDK Platform 36, and Android Build Tools 36.0.0.
 - **Build verification:** APK archive integrity, 4-byte alignment, and signature verification in CI.
 
 ### Source layout
@@ -64,6 +64,10 @@ The project currently provides a Java-based Android application shell, an editor
 │   ├── EngineCore.java
 │   ├── OxLinuxEngine.java
 │   ├── ProjectScaffold.java
+│   ├── WorkspaceTree.java
+│   ├── LayoutDesignerActivity.java
+│   ├── AppLogStore.java
+│   ├── AppDiagnosticsActivity.java
 │   └── R.java
 ├── AndroidManifest.xml
 ├── ARCHITECTURE.md
@@ -87,7 +91,7 @@ The repository includes a Bash build script and a GitHub Actions workflow.
 2. Select a successful run on the branch or commit you want to test.
 3. Download the `oxdroid-mobile-ide-debug-apk` artifact from that run.
 
-The workflow currently uses JDK 17, Android Build Tools 35.0.0, the repository's ECJ JAR, and a temporary CI-only signing key. The resulting APK is for development/testing. It is **not** a production release signed with a permanent release key. Workflow artifacts expire according to the retention period configured in the workflow.
+The workflow currently uses JDK 17, Android SDK Platform 36, Android Build Tools 36.0.0, the repository's ECJ JAR, and a temporary CI-only signing key. The resulting APK is for development/testing. It is **not** a production release signed with a permanent release key. Workflow artifacts expire according to the retention period configured in the workflow.
 
 ### Local build prerequisites
 
@@ -109,8 +113,11 @@ Never put a personal signing keystore, keystore password, access token, or other
 | Area | Status |
 |---|---|
 | Android application shell | Present |
-| Java-based editor/workspace foundation | Present; continued UX and editor work needed |
-| Android project scaffolding | Present |
+| Java-based editor/workspace foundation | Present; tabs, Find/Replace, keyword suggestions, line-range highlighting and folder navigation |
+| Shared workspace tree and project lifecycle | Present | Bounded/canonical-path checks; separate dashboard removal and confirmed deletion |
+| Android project scaffolding | Present | Java Android, Kotlin Compose and C++ NDK/CMake starter projects with Gradle Wrapper |
+| Visual XML designer | Beta subset | Safe vertical LinearLayout/common-widget editing; unsupported XML is read-only |
+| App crash diagnostics | Partial | App-local crash/event log only; not Android system Logcat |
 | Video-app starter screen | Present as a starter, not a complete video product |
 | CI APK build | Verified on GitHub Actions |
 | APK alignment and signature checks | Verified in CI |
@@ -144,7 +151,7 @@ The roadmap is intentionally incremental. Each feature should be implemented, te
 2. **Editor experience**
    - Reliable multi-file workspace and tabs.
    - Syntax highlighting for Java, XML, JSON, and Kotlin.
-   - Search, replace, bracket matching, and editor state recovery.
+   - Bracket matching, parser-backed IntelliSense, diagnostics navigation, and editor state recovery.
    - Useful diagnostics without claiming compiler-backed checks that do not exist.
 
 3. **Build system**
