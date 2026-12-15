@@ -43,6 +43,63 @@ public final class SourceSyntaxHighlighterHarness {
         check(containsToken(pythonTokens, python, "# real comment", SourceSyntaxHighlighter.Kind.COMMENT),
             "Python hash comments must be recognized outside strings.");
 
+
+        String javascript = "const url = `https://example.test/a//b`; // trailing comment\\nfunction main() { return true; }";
+        List<SourceSyntaxHighlighter.Token> jsTokens =
+            SourceSyntaxHighlighter.tokenize(javascript, "javascript");
+        check(containsToken(jsTokens, javascript, "const", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "JavaScript keyword profile must recognize const.");
+        check(containsToken(jsTokens, javascript, "`https://example.test/a//b`", SourceSyntaxHighlighter.Kind.STRING),
+            "JavaScript template literals must protect comment markers.");
+        check(containsToken(jsTokens, javascript, "// trailing comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "JavaScript line comments must be recognized.");
+
+        String typescript = "interface User { readonly id: number; }";
+        List<SourceSyntaxHighlighter.Token> tsTokens =
+            SourceSyntaxHighlighter.tokenize(typescript, "typescript");
+        check(containsToken(tsTokens, typescript, "interface", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "TypeScript-only keywords must be recognized.");
+
+        String sql = "SELECT '/* not comment */' FROM users -- real SQL comment\\nWHERE id = 1;";
+        List<SourceSyntaxHighlighter.Token> sqlTokens =
+            SourceSyntaxHighlighter.tokenize(sql, "sql");
+        check(containsToken(sqlTokens, sql, "SELECT", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "SQL keywords must be recognized.");
+        check(containsToken(sqlTokens, sql, "'/* not comment */'", SourceSyntaxHighlighter.Kind.STRING),
+            "SQL comment markers inside quoted strings must remain strings.");
+        check(containsToken(sqlTokens, sql, "-- real SQL comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "SQL -- comments must be recognized.");
+
+        String html = "<!-- markup comment -->\\n<h1>Title</h1>";
+        List<SourceSyntaxHighlighter.Token> htmlTokens =
+            SourceSyntaxHighlighter.tokenize(html, "html");
+        check(containsToken(htmlTokens, html, "<!-- markup comment -->", SourceSyntaxHighlighter.Kind.COMMENT),
+            "HTML/XML comments must be recognized.");
+
+        String ruby = "message = \"# inside string\" # trailing Ruby comment";
+        List<SourceSyntaxHighlighter.Token> rubyTokens =
+            SourceSyntaxHighlighter.tokenize(ruby, "ruby");
+        check(containsToken(rubyTokens, ruby, "\"# inside string\"", SourceSyntaxHighlighter.Kind.STRING),
+            "Ruby comment markers inside strings must remain strings.");
+        check(containsToken(rubyTokens, ruby, "# trailing Ruby comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "Ruby hash comments must be recognized.");
+
+        String pythonTriple = "doc = \"\"\"line one\\n# still string\\n// still string\"\"\"\\n# actual comment";
+        List<SourceSyntaxHighlighter.Token> tripleTokens =
+            SourceSyntaxHighlighter.tokenize(pythonTriple, "python");
+        check(containsToken(tripleTokens, pythonTriple, "\"\\"\\"\\"line one\\n# still string\\n// still string\"\"\"", SourceSyntaxHighlighter.Kind.STRING),
+            "Python triple-quoted strings must not be split by comment markers.");
+        check(containsToken(tripleTokens, pythonTriple, "# actual comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "Python comments after a triple-quoted string must still be recognized.");
+
+        String go = "package main\\nfunc main() {} // Go comment";
+        List<SourceSyntaxHighlighter.Token> goTokens =
+            SourceSyntaxHighlighter.tokenize(go, "go");
+        check(containsToken(goTokens, go, "func", SourceSyntaxHighlighter.Kind.KEYWORD),
+            "Go keyword profile must recognize func.");
+        check(containsToken(goTokens, go, "// Go comment", SourceSyntaxHighlighter.Kind.COMMENT),
+            "Go line comments must be recognized.");
+
         System.out.println("SourceSyntaxHighlighter runtime harness: all checks passed.");
     }
 }
