@@ -87,7 +87,7 @@ public final class SourceSyntaxHighlighterHarness {
         String pythonTriple = "doc = \"\"\"line one\n# still string\n// still string\"\"\"\n# actual comment";
         List<SourceSyntaxHighlighter.Token> tripleTokens =
             SourceSyntaxHighlighter.tokenize(pythonTriple, "python");
-        String tripleQuote = "\"\u0022\u0022";
+        String tripleQuote = new String(new char[]{'"', '"', '"'});
         String tripleValue = tripleQuote + "line one\n# still string\n// still string" + tripleQuote;
         check(containsToken(tripleTokens, pythonTriple, tripleValue, SourceSyntaxHighlighter.Kind.STRING),
             "Python triple-quoted strings must not be split by comment markers.");
